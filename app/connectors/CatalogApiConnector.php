@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+// SPDX-License-Identifier: GPL-3.0-only
+// BeagleStack adapted API request patterns and field mappings from Yata-Dash on 2026-12-09.
+// See THIRD_PARTY_NOTICES.md for the upstream contributors, sources and license.
 final class CatalogApiConnector implements MultiRequestTrackerConnector
 {
     public static function apiOrigin(string $profile): string

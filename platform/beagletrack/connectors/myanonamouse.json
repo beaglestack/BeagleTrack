@@ -1,0 +1,222 @@
+{
+  "version": 2,
+  "id": "myanonamouse",
+  "name": "MyAnonaMouse",
+  "connector": "mam",
+  "acronym": "MAM",
+  "url": "https://www.myanonamouse.net",
+  "icon": "myanonamouse.png",
+  "recipe": {
+    "origin": "https://www.myanonamouse.net",
+    "auth": {
+      "mode": "cookie",
+      "name": "mam_id"
+    },
+    "steps": [
+      {
+        "id": "user",
+        "path": "/jsonLoad.php",
+        "query": {
+          "snatch_summary": null,
+          "notif": "true"
+        },
+        "method": "GET"
+      }
+    ],
+    "fields": {
+      "username": [
+        {
+          "path": "user.username"
+        }
+      ],
+      "joined_on": [
+        {
+          "path": "user.join_date"
+        },
+        {
+          "path": "user.joined_at"
+        },
+        {
+          "path": "user.created_at"
+        }
+      ],
+      "buffer": [
+        {
+          "path": "user.buffer",
+          "format": "volume"
+        }
+      ],
+      "seed_size": [
+        {
+          "sum": [
+            "user.snatch_summary.sSat.size",
+            "user.snatch_summary.seedHnr.size",
+            "user.snatch_summary.seedUnsat.size"
+          ],
+          "zero_if": [
+            "user.snatch_summary.sSat.count",
+            "user.snatch_summary.seedHnr.count",
+            "user.snatch_summary.seedUnsat.count"
+          ],
+          "format": "volume"
+        },
+        {
+          "path": "user.seed_size",
+          "format": "volume"
+        },
+        {
+          "path": "user.seeding_size",
+          "format": "volume"
+        },
+        {
+          "path": "user.seedsize_bytes",
+          "format": "volume"
+        }
+      ],
+      "real_uploaded": [
+        {
+          "path": "user.real_uploaded_bytes",
+          "format": "volume"
+        },
+        {
+          "path": "user.real_uploaded",
+          "format": "volume"
+        }
+      ],
+      "real_downloaded": [
+        {
+          "path": "user.real_downloaded_bytes",
+          "format": "volume"
+        },
+        {
+          "path": "user.real_downloaded",
+          "format": "volume"
+        }
+      ],
+      "completed": [
+        {
+          "path": "user.completed"
+        },
+        {
+          "path": "user.completed_count"
+        },
+        {
+          "path": "user.snatched"
+        }
+      ],
+      "invites": [
+        {
+          "path": "user.invites"
+        }
+      ],
+      "seed_obligations": [
+        {
+          "path": "user.seed_obligations"
+        },
+        {
+          "path": "user.need_seed"
+        }
+      ],
+      "unread_pm_count": [
+        {
+          "path": "user.notifs.pms"
+        },
+        {
+          "path": "user.unread_pms"
+        },
+        {
+          "path": "user.unread_private_message_count"
+        }
+      ],
+      "unread_mail": [
+        {
+          "path": "user.unread_mail"
+        },
+        {
+          "path": "user.unread_messages"
+        }
+      ],
+      "average_seed_seconds": [
+        {
+          "path": "user.average_seedtime_seconds"
+        },
+        {
+          "path": "user.avg_seed_seconds"
+        },
+        {
+          "path": "user.avg_seedtime"
+        }
+      ],
+      "total_seed_seconds": [
+        {
+          "path": "user.total_seedtime_seconds"
+        },
+        {
+          "path": "user.total_seed_seconds"
+        },
+        {
+          "path": "user.total_seedtime"
+        }
+      ],
+      "freeleech_tokens": [
+        {
+          "path": "user.wedges"
+        }
+      ],
+      "torrent_uploads": [
+        {
+          "path": "user.total_uploads"
+        },
+        {
+          "path": "user.uploads_approved"
+        }
+      ],
+      "uploaded": [
+        {
+          "path": "user.uploaded_bytes",
+          "format": "volume"
+        }
+      ],
+      "downloaded": [
+        {
+          "path": "user.downloaded_bytes",
+          "format": "volume"
+        }
+      ],
+      "user_class": [
+        {
+          "path": "user.classname"
+        }
+      ],
+      "ratio": [
+        {
+          "path": "user.ratio"
+        }
+      ],
+      "bonus": [
+        {
+          "path": "user.seedbonus"
+        }
+      ],
+      "leeching": [
+        {
+          "path": "user.snatch_summary.leeching.count"
+        }
+      ],
+      "hit_run": [
+        {
+          "path": "user.snatch_summary.inactHnr.count"
+        }
+      ],
+      "seeding": [
+        {
+          "sum": [
+            "user.snatch_summary.sSat.count",
+            "user.snatch_summary.seedHnr.count",
+            "user.snatch_summary.seedUnsat.count"
+          ]
+        }
+      ]
+    }
+  }
+}

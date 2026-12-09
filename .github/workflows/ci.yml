@@ -32,10 +32,12 @@ jobs:
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
           /tmp/gitleaks git --redact --log-opts='--all --full-history' .
           /tmp/gitleaks dir --redact .
-      - name: Build and verify PHP package
+      - name: Build and verify release packages
         run: |
-          python3 scripts/package-php.py
-          (cd dist && sha256sum -c beagletrack-rc01.zip.sha256)
+          for distribution in php source connectors; do
+            python3 scripts/package-php.py --distribution "$distribution"
+          done
+          (cd dist && sha256sum -c ./*.zip.sha256)
       - name: Validate image build and run distribution smoke tests
         run: |
           docker build --tag beagletrack:ci .

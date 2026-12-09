@@ -1,0 +1,108 @@
+{
+  "version": 2,
+  "id": "orpheus",
+  "name": "Orpheus",
+  "connector": "catalog-api",
+  "acronym": "OPS",
+  "url": "https://orpheus.network",
+  "config": {
+    "profile": "orpheus"
+  },
+  "icon": "orpheus.png",
+  "recipe": {
+    "origin": "https://orpheus.network",
+    "auth": {
+      "mode": "header",
+      "name": "Authorization",
+      "prefix": "token "
+    },
+    "steps": [
+      {
+        "id": "index",
+        "path": "/ajax.php",
+        "query": {
+          "action": "index"
+        },
+        "root": "response",
+        "expect": {
+          "status": "success"
+        },
+        "account_id": "id",
+        "method": "GET"
+      },
+      {
+        "id": "user",
+        "path": "/ajax.php",
+        "query": {
+          "action": "user",
+          "id": "{account_id}"
+        },
+        "root": "response",
+        "expect": {
+          "status": "success"
+        },
+        "method": "GET"
+      }
+    ],
+    "fields": {
+      "uploaded": [
+        {
+          "path": "user.stats.uploaded",
+          "format": "volume"
+        }
+      ],
+      "downloaded": [
+        {
+          "path": "user.stats.downloaded",
+          "format": "volume"
+        }
+      ],
+      "ratio": [
+        {
+          "path": "user.stats.ratio"
+        }
+      ],
+      "user_class": [
+        {
+          "path": "user.personal.class"
+        }
+      ],
+      "seeding": [
+        {
+          "path": "user.community.seeding"
+        }
+      ],
+      "leeching": [
+        {
+          "path": "user.community.leeching"
+        }
+      ],
+      "username": [
+        {
+          "path": "user.username"
+        }
+      ],
+      "joined_on": [
+        {
+          "path": "user.stats.joinedDate"
+        }
+      ],
+      "buffer": [
+        {
+          "path": "user.stats.buffer",
+          "format": "volume"
+        }
+      ],
+      "completed": [
+        {
+          "path": "user.community.snatched"
+        }
+      ],
+      "torrent_uploads": [
+        {
+          "path": "user.community.uploaded"
+        }
+      ]
+    }
+  }
+}

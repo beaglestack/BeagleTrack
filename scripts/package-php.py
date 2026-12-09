@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a deterministic native PHP archive from committed production files."""
+"""Build deterministic BeagleTrack release archives from a Git commit."""
 import argparse
 import hashlib
 import io
@@ -23,6 +23,12 @@ PRODUCTION = {
     "deploy/systemd": {".service", ".timer"},
 }
 EXCLUDED = {"secret", "secrets", "backup", "backups", "private", "keygen", "bridge", "news-publishing"}
+ARCHIVES = {
+    "php": "beagletrack-rc01.zip",
+    "source": "beagletrack-rc01-source.zip",
+    "connectors": "beagletrack-rc01-connectors.zip",
+}
+CONNECTORS = "platform/beagletrack/connectors/"
 
 
 def included(name):
@@ -37,10 +43,37 @@ def included(name):
     )
 
 
+def archive_path(name, distribution):
+    if distribution == "php":
+        return "beagletrack/" + name if included(name) else None
+    if distribution == "connectors":
+        if name == "LICENSE":
+            return name
+        return name.removeprefix("platform/") if name.startswith(CONNECTORS) else None
+    path = PurePosixPath(name)
+    if (
+        name.startswith("platform/beagletrack/news/")
+        or path.stem.casefold() in EXCLUDED
+        or any(part.casefold() in EXCLUDED or part == ".git" for part in path.parts)
+        or path.suffix.casefold() in {".sqlite", ".sqlite3", ".db", ".key", ".pem", ".log"}
+    ):
+        raise ValueError(f"Unexpected private source file: {name}")
+    return "beagletrack/" + name
+
+
+def write_entry(target, name, data, mode=0o644):
+    entry = zipfile.ZipInfo(name)
+    entry.create_system = 3
+    entry.external_attr = (0o100000 | (mode & 0o755)) << 16
+    # ZIP_STORED yields identical bytes across hosts with different compression libraries.
+    target.writestr(entry, data, compress_type=zipfile.ZIP_STORED)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ref", default="HEAD")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
+    parser.add_argument("--distribution", choices=ARCHIVES, default="php")
     options = parser.parse_args()
     commit = subprocess.check_output(
         ["git", "-C", str(ROOT), "rev-parse", "--verify", "--end-of-options", options.ref + "^{commit}"],
@@ -48,18 +81,19 @@ def main():
     ).strip()
     source = subprocess.check_output(["git", "-C", str(ROOT), "archive", "--format=tar", commit])
     options.output.mkdir(parents=True, exist_ok=True)
-    package = options.output / "beagletrack-rc01.zip"
+    package = options.output / ARCHIVES[options.distribution]
     with tarfile.open(fileobj=io.BytesIO(source)) as archive, zipfile.ZipFile(package, "w") as target:
         for member in sorted(archive.getmembers(), key=lambda entry: entry.name):
-            if member.isdir() or not included(member.name):
+            if member.isdir():
+                continue
+            name = archive_path(member.name, options.distribution)
+            if name is None:
                 continue
             if not member.isfile():
                 raise ValueError(f"Unexpected special file: {member.name}")
-            entry = zipfile.ZipInfo("beagletrack/" + member.name)
-            entry.create_system = 3
-            entry.external_attr = (0o100000 | (member.mode & 0o755)) << 16
-            # ZIP_STORED yields identical bytes across hosts with different compression libraries.
-            target.writestr(entry, archive.extractfile(member).read(), compress_type=zipfile.ZIP_STORED)
+            write_entry(target, name, archive.extractfile(member).read(), member.mode)
+        prefix = "" if options.distribution == "connectors" else "beagletrack/"
+        write_entry(target, prefix + "SOURCE-COMMIT.txt", (commit + "\n").encode("ascii"))
     digest = hashlib.sha256(package.read_bytes()).hexdigest()
     package.with_suffix(".zip.sha256").write_text(f"{digest}  {package.name}\n", encoding="ascii", newline="\n")
     print(f"{package} {digest}")

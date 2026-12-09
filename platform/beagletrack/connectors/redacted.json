@@ -1,0 +1,108 @@
+{
+  "version": 2,
+  "id": "redacted",
+  "name": "Redacted",
+  "connector": "catalog-api",
+  "acronym": "RED",
+  "url": "https://redacted.sh",
+  "config": {
+    "profile": "redacted"
+  },
+  "icon": "redacted.png",
+  "recipe": {
+    "origin": "https://redacted.sh",
+    "auth": {
+      "mode": "header",
+      "name": "Authorization",
+      "prefix": ""
+    },
+    "steps": [
+      {
+        "id": "index",
+        "path": "/ajax.php",
+        "query": {
+          "action": "index"
+        },
+        "root": "response",
+        "expect": {
+          "status": "success"
+        },
+        "account_id": "id",
+        "method": "GET"
+      },
+      {
+        "id": "user",
+        "path": "/ajax.php",
+        "query": {
+          "action": "user",
+          "id": "{account_id}"
+        },
+        "root": "response",
+        "expect": {
+          "status": "success"
+        },
+        "method": "GET"
+      }
+    ],
+    "fields": {
+      "uploaded": [
+        {
+          "path": "user.stats.uploaded",
+          "format": "volume"
+        }
+      ],
+      "downloaded": [
+        {
+          "path": "user.stats.downloaded",
+          "format": "volume"
+        }
+      ],
+      "ratio": [
+        {
+          "path": "user.stats.ratio"
+        }
+      ],
+      "user_class": [
+        {
+          "path": "user.personal.class"
+        }
+      ],
+      "seeding": [
+        {
+          "path": "user.community.seeding"
+        }
+      ],
+      "leeching": [
+        {
+          "path": "user.community.leeching"
+        }
+      ],
+      "username": [
+        {
+          "path": "user.username"
+        }
+      ],
+      "joined_on": [
+        {
+          "path": "user.stats.joinedDate"
+        }
+      ],
+      "buffer": [
+        {
+          "path": "user.stats.buffer",
+          "format": "volume"
+        }
+      ],
+      "completed": [
+        {
+          "path": "user.community.snatched"
+        }
+      ],
+      "torrent_uploads": [
+        {
+          "path": "user.community.uploaded"
+        }
+      ]
+    }
+  }
+}

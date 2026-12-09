@@ -28,12 +28,12 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-      - name: Check release authorization
+      - name: Verify that the exact corresponding source is publicly accessible
         run: |
-          if grep -Fq 'license review notice' LICENSE; then
-            echo 'The project license is awaiting rights-holder approval.'
-            exit 1
-          fi
+          python3 scripts/package-php.py --distribution source
+          curl -fsSL --retry 3 https://github.com/beaglestack/BeagleTrack/releases/download/rc01/beagletrack-rc01-source.zip \
+            -o /tmp/beagletrack-rc01-source.zip
+          cmp dist/beagletrack-rc01-source.zip /tmp/beagletrack-rc01-source.zip
       - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
         if: inputs.arm64
         with:
@@ -65,5 +65,7 @@ jobs:
           labels: |
             org.opencontainers.image.version=rc01
             org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=GPL-3.0-only
+            org.opencontainers.image.documentation=https://github.com/beaglestack/BeagleTrack/releases/tag/rc01
           provenance: mode=max
           sbom: true

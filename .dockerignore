@@ -11,6 +11,8 @@
 !deploy/
 !deploy/docker/
 !deploy/docker/**
+!docs/
+!docs/SOURCE.md
 **/.*
 **/*.ini
 !deploy/docker/php.ini

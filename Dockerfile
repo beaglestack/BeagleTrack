@@ -29,6 +29,7 @@ COPY --chown=root:root app/ app/
 COPY --chown=root:root public/ public/
 COPY --chown=root:root bin/ bin/
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
+COPY docs/SOURCE.md docs/SOURCE.md
 COPY --chmod=644 deploy/docker/apache.conf /etc/apache2/sites-available/000-default.conf
 COPY --chmod=644 deploy/docker/php.ini /usr/local/etc/php/conf.d/beagletrack.ini
 COPY --chmod=755 deploy/docker/start.sh /usr/local/bin/beagletrack-start

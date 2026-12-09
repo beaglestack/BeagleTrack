@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+// SPDX-License-Identifier: GPL-3.0-only
+// Selected field mappings were adapted by BeagleStack with reference to Yata-Dash on 2026-12-09.
+// See THIRD_PARTY_NOTICES.md.
 const TRACKER_DETAIL_LABELS = [
     'username'=>'Nome utente', 'joined_on'=>'Data di iscrizione', 'buffer'=>'Buffer', 'seed_size'=>'Dimensione in seed',
     'real_uploaded'=>'Upload reale', 'real_downloaded'=>'Download reale', 'completed'=>'Torrent completati', 'invites'=>'Inviti',

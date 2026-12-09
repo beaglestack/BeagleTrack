@@ -1,0 +1,95 @@
+{
+  "version": 2,
+  "id": "speedapp",
+  "name": "SpeedApp",
+  "connector": "catalog-api",
+  "acronym": "SP",
+  "url": "https://speedapp.io",
+  "config": {
+    "profile": "speedapp"
+  },
+  "icon": "speedapp.png",
+  "recipe": {
+    "origin": "https://speedapp.io",
+    "auth": {
+      "mode": "bearer"
+    },
+    "steps": [
+      {
+        "id": "user",
+        "path": "/api/me",
+        "method": "GET"
+      }
+    ],
+    "fields": {
+      "uploaded": [
+        {
+          "path": "user.uploaded",
+          "format": "volume"
+        }
+      ],
+      "downloaded": [
+        {
+          "path": "user.downloaded",
+          "format": "volume"
+        }
+      ],
+      "bonus": [
+        {
+          "path": "user.credits"
+        }
+      ],
+      "seeding": [
+        {
+          "path": "user.seeding_count"
+        }
+      ],
+      "hit_run": [
+        {
+          "path": "user.hit_and_run_count"
+        }
+      ],
+      "username": [
+        {
+          "path": "user.username"
+        }
+      ],
+      "joined_on": [
+        {
+          "path": "user.created_at"
+        }
+      ],
+      "completed": [
+        {
+          "path": "user.snatch_count"
+        }
+      ],
+      "seed_size": [
+        {
+          "path": "user.seeding_size",
+          "format": "volume"
+        }
+      ],
+      "invites": [
+        {
+          "path": "user.invites"
+        }
+      ],
+      "seed_obligations": [
+        {
+          "path": "user.need_seed"
+        }
+      ],
+      "freeleech_tokens": [
+        {
+          "path": "user.free_leech_tokens"
+        }
+      ],
+      "unread_pm_count": [
+        {
+          "path": "user.unread_private_message_count"
+        }
+      ]
+    }
+  }
+}

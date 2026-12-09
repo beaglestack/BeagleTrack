@@ -1,0 +1,79 @@
+{
+  "version": 2,
+  "id": "retroflix",
+  "name": "RetroFlix",
+  "connector": "catalog-api",
+  "acronym": "RF",
+  "url": "https://retroflix.net",
+  "config": {
+    "profile": "retroflix"
+  },
+  "icon": "retroflix.png",
+  "recipe": {
+    "origin": "https://retroflix.net",
+    "auth": {
+      "mode": "bearer"
+    },
+    "steps": [
+      {
+        "id": "user",
+        "path": "/api/me",
+        "method": "GET"
+      }
+    ],
+    "fields": {
+      "uploaded": [
+        {
+          "path": "user.uploaded",
+          "format": "volume"
+        }
+      ],
+      "downloaded": [
+        {
+          "path": "user.downloaded",
+          "format": "volume"
+        }
+      ],
+      "ratio": [
+        {
+          "path": "user.ratio"
+        }
+      ],
+      "bonus": [
+        {
+          "path": "user.seed_bonus"
+        }
+      ],
+      "hit_run": [
+        {
+          "path": "user.hit_and_run_count"
+        }
+      ],
+      "username": [
+        {
+          "path": "user.username"
+        }
+      ],
+      "joined_on": [
+        {
+          "path": "user.created_at"
+        }
+      ],
+      "completed": [
+        {
+          "path": "user.snatched_count"
+        }
+      ],
+      "invites": [
+        {
+          "path": "user.invites"
+        }
+      ],
+      "unread_pm_count": [
+        {
+          "path": "user.unread_private_message_count"
+        }
+      ]
+    }
+  }
+}

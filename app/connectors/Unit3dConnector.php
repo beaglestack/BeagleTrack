@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+// SPDX-License-Identifier: GPL-3.0-only
+// Account mappings were adapted by BeagleStack with reference to Yata-Dash on 2026-12-09.
+// See THIRD_PARTY_NOTICES.md.
 final class Unit3dConnector implements TrackerConnector
 {
     public function request(array $config, ?string $credential): array

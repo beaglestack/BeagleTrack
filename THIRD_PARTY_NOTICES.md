@@ -1,14 +1,26 @@
 # Third-party notices
 
+Copyright © 2026 BeagleStack contributors for original BeagleTrack material and modifications. BeagleTrack RC01 is licensed under GNU GPL version 3 only. Third-party items retain their applicable notices and terms. [LICENSE](LICENSE)
+
 | Component | Origin and license | Included notice |
 |---|---|---|
-| Chart.js 4.6.3 | [Chart.js](https://github.com/chartjs/Chart.js), MIT | [LICENSE-chartjs.txt](public/assets/LICENSE-chartjs.txt) |
-| @kurkle/color 0.6.6 | [@kurkle/color](https://github.com/kurkle/color), MIT, included in the Chart.js UMD bundle | [LICENSE-kurkle-color.txt](public/assets/LICENSE-kurkle-color.txt) |
-| Lucide icons | [Lucide](https://lucide.dev/license/), ISC, with MIT notices for Feather-derived icons | [LICENSE-lucide.txt](public/assets/LICENSE-lucide.txt) |
-| Barlow Semi Condensed | [The Barlow Project](https://github.com/jpt/barlow), SIL Open Font License 1.1, distributed here from Fontsource | [LICENSE-barlow.txt](public/assets/LICENSE-barlow.txt) |
+| Chart.js 4.6.3 | MIT | [Source](https://github.com/chartjs/Chart.js/tree/027cc91d6ef936d545bb4eb630aecf298240c02a) · [Notice](public/assets/LICENSE-chartjs.txt) |
+| @kurkle/color 0.6.6 | MIT, included in Chart.js UMD | [Source](https://github.com/kurkle/color/tree/95f376562d3440ee2293a561baad60d2f267d04e) · [Notice](public/assets/LICENSE-kurkle-color.txt) |
+| Lucide static 1.88.0 | ISC with MIT notices for Feather-derived icons | [Source](https://github.com/lucide-icons/lucide/tree/2f44fd7ca3943a86f73de4416ab316c8261eb232) · [Notice](public/assets/LICENSE-lucide.txt) |
+| Barlow Semi Condensed, Fontsource package 5.3.1 | SIL Open Font License 1.1, retained for the bundled font files | [Font source](https://github.com/jpt/barlow) · [Packaged version](https://www.npmjs.com/package/@fontsource/barlow-semi-condensed/v/5.3.1) · [Notice](public/assets/LICENSE-barlow.txt) |
 
 The bundled Chart.js UMD JavaScript has its source map reference removed. The font files are four Latin WOFF2 styles from Fontsource's Barlow Semi Condensed 5.3.1 package. The Lucide SVGs are combined into a local sprite.
 
-[Yata-Dash](https://github.com/Yata-Dash/Yata-Dash) is published under GPL-3.0 and was consulted for tracker interoperability. Some of BeagleTrack's PHP adapters and field mappings were developed with reference to those definitions. Tracker preset files are distributed separately. Confirm provenance and distribution obligations before assigning the application's release license.
+## Yata-Dash
 
-BeagleTrack and BeagleStack names and the beagle image identify the project. The platform icon bundle uses newly rendered initials and geometric backgrounds for each tracker. It contains no tracker logos cropped from the mockup and does not bundle the font used to render the images.
+BeagleStack adapted tracker interoperability material from the Yata-Dash contributors on 2026-12-09. The reference is `Beta-20261207`, commit `6c982140dd1a79130ab696e8ee0e5083e518caeb`. The upstream GNU GPL version 3 license, including its original Free Software Foundation notice, is reproduced in this distribution. [Upstream source and contributors](https://github.com/Yata-Dash/Yata-Dash/tree/6c982140dd1a79130ab696e8ee0e5083e518caeb) · [Upstream license](https://github.com/Yata-Dash/Yata-Dash/blob/6c982140dd1a79130ab696e8ee0e5083e518caeb/LICENSE)
+
+| BeagleTrack component | Adaptation and upstream scope |
+|---|---|
+| `CatalogApiConnector.php` | PHP adaptations of request patterns and response mappings for AnimeBytes, Anthelion, BroadcastTheNet, GazelleGames, Hawke-uno, Nebulance, Orpheus, Redacted, RetroFlix and SpeedApp. References include their files under `defs/trackers/`, the shared Gazelle definitions in `defs/types/`, and `internal/fetch/fetch.go`. BeagleTrack uses its own request validation and persistence. |
+| `MamConnector.php`, `Unit3dConnector.php`, `TrackerDetails.php` | Existing PHP connectors extended with selected account fields and mappings. References include `defs/trackers/mam.json`, `defs/types/unit3d.json`, tracker-specific JSON definitions and the upstream fetcher. BeagleTrack retains its own cookie and bearer-token transport and distinguishes counts from boolean flags. |
+| Tracker definitions | 33 definitions translated to BeagleTrack's JSON schema. The separate package maps every ID to its upstream file and names the shared source profiles. [Definition provenance](https://github.com/beaglestack/BeagleTrack/blob/rc01/platform/beagletrack/connectors/PROVENANCE.tsv) |
+
+BeagleTrack implements the PHP recipe engine, HTTP safeguards, administrator setup, credential storage, data model, dashboard, charts integration, SeedBox adapters, news client and distribution tooling in its own code. The recipe engine executes BeagleTrack JSON definitions. The deployed presets contain API mappings for account metrics. Yata-Dash's scraping rules, selectors, invite datasets, permissions and approvals are outside this distribution.
+
+BeagleTrack and BeagleStack names and the beagle image identify the project. The platform package includes BeagleTrack's monogram PNG artwork. The project logo is supplied as SVG.

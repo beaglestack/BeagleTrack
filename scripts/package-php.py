@@ -91,7 +91,10 @@ def main():
                 continue
             if not member.isfile():
                 raise ValueError(f"Unexpected special file: {member.name}")
-            write_entry(target, name, archive.extractfile(member).read(), member.mode)
+            data = archive.extractfile(member).read()
+            write_entry(target, name, data, member.mode)
+            if options.distribution == "connectors" and member.name == "LICENSE":
+                write_entry(target, "beagletrack/connectors/LICENSE", data, member.mode)
         prefix = "" if options.distribution == "connectors" else "beagletrack/"
         write_entry(target, prefix + "SOURCE-COMMIT.txt", (commit + "\n").encode("ascii"))
     digest = hashlib.sha256(package.read_bytes()).hexdigest()

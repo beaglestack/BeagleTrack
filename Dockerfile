@@ -1,4 +1,4 @@
-FROM php:8.4.28-apache-trixie@sha256:95c1a1dfaaffef4bcfee563838c50620457a3c00196c4bf5ddb66934d707fea2
+FROM php:8.6.0-apache-trixie@sha256:17e914da4f48db2a395f3a9e69206cd311b2d8dfdebc802477a31a69a246ecff
 
 # Snapshot sources retain Debian signature checks and make OS patches reproducible.
 ARG DEBIAN_SNAPSHOT=20261209T150000Z

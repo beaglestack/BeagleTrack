@@ -209,7 +209,10 @@ function beginSession(bool $setup): void
     session_name('beagletrack' . ($namespace === '' ? '' : '_' . $namespace) . ($setup ? '_setup' : ''));
     $policy = setting('APP_COOKIE_SECURE', 'auto');
     $secure = $policy === 'auto' ? in_array($_SERVER['HTTPS'] ?? '', ['on', '1'], true) : $policy !== '0';
-    session_start(['cookie_httponly' => true, 'cookie_secure' => $secure, 'cookie_samesite' => 'Strict', 'cookie_path'=>applicationBase()]);
+    if (!@session_start(['save_handler'=>'files', 'save_path'=>privateSessionDirectory(), 'cookie_httponly'=>true, 'cookie_secure'=>$secure,
+        'cookie_samesite'=>'Strict', 'cookie_path'=>applicationBase()])) {
+        throw new RuntimeException('Could not open private session storage.');
+    }
     $now = time();
     if (isset($_SESSION['admin']) && ($now - $_SESSION['seen'] > 3600 || $now - $_SESSION['issued'] > 28800)) {
         $_SESSION = [];

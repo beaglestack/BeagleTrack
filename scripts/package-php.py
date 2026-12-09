@@ -58,7 +58,8 @@ def main():
             entry = zipfile.ZipInfo("beagletrack/" + member.name)
             entry.create_system = 3
             entry.external_attr = (0o100000 | (member.mode & 0o755)) << 16
-            target.writestr(entry, archive.extractfile(member).read(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+            # ZIP_STORED yields identical bytes across hosts with different compression libraries.
+            target.writestr(entry, archive.extractfile(member).read(), compress_type=zipfile.ZIP_STORED)
     digest = hashlib.sha256(package.read_bytes()).hexdigest()
     package.with_suffix(".zip.sha256").write_text(f"{digest}  {package.name}\n", encoding="ascii", newline="\n")
     print(f"{package} {digest}")

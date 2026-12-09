@@ -35,12 +35,24 @@ function privateStorageReady(): bool
 
     $secrets = $directory . DIRECTORY_SEPARATOR . 'secrets';
     if (is_link($secrets) || (file_exists($secrets) && !is_dir($secrets))) return false;
+    $sessions = $directory . DIRECTORY_SEPARATOR . 'sessions';
+    if (is_link($sessions) || (file_exists($sessions) && (!is_dir($sessions) || !is_writable($sessions)
+        || (PHP_OS_FAMILY !== 'Windows' && (fileperms($sessions) & 0077) !== 0)))) return false;
     $config = getenv('APP_CONFIG_FILE');
     if (is_string($config) && $config !== '') {
         $actual = realpath($config);
         if ($actual === false || insideDirectory($actual, $documentRoot) || insideDirectory($actual, $public)) return false;
     }
     return true;
+}
+
+function privateSessionDirectory(): string
+{
+    $directory = rtrim(setting('APP_DATA_DIR', DEFAULT_DATA_DIR), '/\\') . '/sessions';
+    if (!is_dir($directory) && !@mkdir($directory, 0700) && !is_dir($directory)) {
+        throw new RuntimeException('Cannot initialize private session storage.');
+    }
+    return $directory;
 }
 
 function installationSecretPath(string $file): string

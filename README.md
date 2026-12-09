@@ -19,6 +19,8 @@ BeagleTrack is a private, self-hosted dashboard for BitTorrent tracker accounts.
 
 The tracker picker lists presets published by BeagleStack and any presets installed locally by the administrator. The application ships without tracker presets. Custom tracker setup supports manual entry and documented HTTPS JSON endpoints. The connector engine supports declarative tracker recipes and legacy UNIT3D, MyAnonaMouse and catalog API adapters. Available trackers depend on the live catalog. Provider approval and API support govern what each connector can read.
 
+At RC01 review, the central catalog advertised MyAnonaMouse and SeedPool. This verifies catalog discovery, while authenticated provider access is covered by synthetic test fixtures.
+
 The RC01 regression suite checks HTTP, database and integration behavior with synthetic data. The SeedBox adapters, tracker response parsing, central preset withdrawal and offline fallback have fixture coverage. Live account access, permissions, fork-specific API variants and hosting-specific WebUI paths depend on the provider. This release candidate does not certify integrations against every live service.
 
 ## Requirements and installation

@@ -1,4 +1,15 @@
-FROM php:8.4.28-apache-bookworm@sha256:4920870fe522bc33b79781364545992d5a2c7f2a80ae06ff3ac657c486f2b8fb
+FROM php:8.4.28-apache-trixie@sha256:95c1a1dfaaffef4bcfee563838c50620457a3c00196c4bf5ddb66934d707fea2
+
+# Snapshot sources retain Debian signature checks and make OS patches reproducible.
+ARG DEBIAN_SNAPSHOT=20261209T150000Z
+RUN set -eu; \
+    printf 'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/%s/ trixie main\ndeb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/%s/ trixie-security main\n' \
+        "$DEBIAN_SNAPSHOT" "$DEBIAN_SNAPSHOT" > /etc/apt/sources.list; \
+    rm /etc/apt/sources.list.d/debian.sources; \
+    apt-get update; \
+    apt-get purge -y --auto-remove $PHPIZE_DEPS; \
+    apt-get upgrade -y --no-install-recommends; \
+    rm -rf /var/lib/apt/lists/*
 
 LABEL org.opencontainers.image.title="BeagleTrack" \
       org.opencontainers.image.description="Self-hosted tracker account dashboard" \

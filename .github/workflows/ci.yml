@@ -39,6 +39,8 @@ jobs:
       - name: Validate image build and run distribution smoke tests
         run: |
           docker build --tag beagletrack:ci .
+          docker run --rm --entrypoint sh -v "$PWD:/source:ro" -w /source beagletrack:ci \
+            -c 'find app bin platform public tests -name "*.php" -print0 | xargs -0 -n1 php -l'
           python3 tests/distributions.py --image beagletrack:ci --zip dist/beagletrack-rc01.zip
       - name: Scan the Docker image for fixable high and critical vulnerabilities
         run: |

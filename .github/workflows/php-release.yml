@@ -1,0 +1,39 @@
+name: Attach native PHP RC01 package
+on:
+  workflow_dispatch:
+    inputs:
+      approve:
+        description: Confirm attachment to the reviewed RC01 draft.
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  attach:
+    if: github.ref == 'refs/tags/rc01' && inputs.approve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Build and verify the native package
+        run: |
+          if grep -Fq 'license review notice' LICENSE; then
+            echo 'The project license is awaiting rights-holder approval.'
+            exit 1
+          fi
+          python3 scripts/package-php.py
+          (cd dist && sha256sum -c beagletrack-rc01.zip.sha256)
+      - name: Attach assets to an existing draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test "$(gh release view rc01 --json isDraft --jq '.isDraft')" = true
+          gh release upload rc01 dist/beagletrack-rc01.zip dist/beagletrack-rc01.zip.sha256

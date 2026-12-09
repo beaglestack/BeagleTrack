@@ -1,0 +1,14 @@
+[Unit]
+Description=Refresh BeagleTrack tracker statistics
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+Environment=APP_DATA_DIR=/var/lib/beagletrack
+Environment=APP_CONFIG_FILE=/etc/beagletrack/beagletrack.ini
+ExecStart=/usr/bin/php /opt/beagletrack/bin/refresh-due.php
+NoNewPrivileges=true
+PrivateTmp=true

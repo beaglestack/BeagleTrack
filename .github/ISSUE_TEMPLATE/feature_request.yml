@@ -1,0 +1,33 @@
+name: Feature request
+description: Propose an improvement to BeagleTrack.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include passwords, API tokens, cookies, passkeys, private account information, or confidential tracker information.
+  - type: textarea
+    id: feature
+    attributes:
+      label: Feature description
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem being addressed
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: benefits
+    attributes:
+      label: Expected benefits
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

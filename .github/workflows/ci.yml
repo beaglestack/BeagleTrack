@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate vendored dependencies and workflow syntax
+        run: |
+          sha256sum --check scripts/vendored.sha256
+          node --check public/assets/app.js
+          bash -n install.sh
+          sh -n deploy/docker/start.sh
+          curl -fsSL --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.11/actionlint_1.7.11_linux_amd64.tar.gz -o /tmp/actionlint.tgz
+          echo '900919a84f2229bac68ca9cd4103ea297abc35e9689ebb842c6e34a3d1b01b0a  /tmp/actionlint.tgz' | sha256sum -c
+          tar -xzf /tmp/actionlint.tgz -C /tmp actionlint
+          /tmp/actionlint
+      - name: Scan tracked source and history
+        run: |
+          curl -fsSL --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz -o /tmp/gitleaks.tgz
+          echo '79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  /tmp/gitleaks.tgz' | sha256sum -c
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks git --redact --log-opts='--all --full-history' .
+          /tmp/gitleaks dir --redact .
+      - name: Build and verify PHP package
+        run: |
+          python3 scripts/package-php.py
+          (cd dist && sha256sum -c beagletrack-rc01.zip.sha256)
+      - name: Validate image build and run distribution smoke tests
+        run: |
+          docker build --tag beagletrack:ci .
+          python3 tests/distributions.py --image beagletrack:ci --zip dist/beagletrack-rc01.zip
+      - name: Scan the Docker image for fixable high and critical vulnerabilities
+        run: |
+          curl -fsSL --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o /tmp/trivy.tgz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/trivy.tgz' | sha256sum -c
+          tar -xzf /tmp/trivy.tgz -C /tmp trivy
+          /tmp/trivy image --image-src docker --scanners vuln --ignore-unfixed +            --severity HIGH,CRITICAL --exit-code 1 beagletrack:ci

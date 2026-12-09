@@ -1,0 +1,67 @@
+name: Publish Docker RC01
+on:
+  workflow_dispatch:
+    inputs:
+      approve:
+        description: Confirm that the license and RC01 image are approved for publication.
+        type: boolean
+        required: true
+        default: false
+      arm64:
+        description: Include arm64 only after its emulated runtime smoke test passes.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/tags/rc01' && inputs.approve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Check release authorization
+        run: |
+          if grep -Fq 'license review notice' LICENSE; then
+            echo 'The project license is awaiting rights-holder approval.'
+            exit 1
+          fi
+      - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
+        if: inputs.arm64
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+      - name: Smoke-test each target before publishing
+        env:
+          ENABLE_ARM64: ${{ inputs.arm64 }}
+        run: |
+          docker buildx build --platform linux/amd64 --load -t beagletrack:smoke-amd64 .
+          python3 tests/distributions.py --image beagletrack:smoke-amd64
+          if [[ "$ENABLE_ARM64" == true ]]; then
+            docker buildx build --platform linux/arm64 --load -t beagletrack:smoke-arm64 .
+            python3 tests/distributions.py --image beagletrack:smoke-arm64 --platform linux/arm64
+          fi
+      - uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: .
+          platforms: ${{ inputs.arm64 && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
+          push: true
+          tags: ghcr.io/beaglestack/beagletrack:rc01
+          labels: |
+            org.opencontainers.image.version=rc01
+            org.opencontainers.image.revision=${{ github.sha }}
+          provenance: mode=max
+          sbom: true

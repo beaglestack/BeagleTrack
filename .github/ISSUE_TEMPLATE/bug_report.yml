@@ -1,0 +1,61 @@
+name: Bug report
+description: Report a reproducible problem with BeagleTrack.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include passwords, API tokens, cookies, passkeys, private account information, or confidential tracker information. Redact screenshots and logs before attaching them.
+  - type: input
+    id: version
+    attributes:
+      label: BeagleTrack version
+      placeholder: RC01
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: Installation method
+      options: [Docker, Native PHP]
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+  - type: input
+    id: php
+    attributes:
+      label: PHP version, where applicable
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem description
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized screenshots or logs

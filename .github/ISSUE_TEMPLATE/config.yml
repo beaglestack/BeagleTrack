@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private security reporting
+    url: https://github.com/beaglestack/BeagleTrack/blob/main/SECURITY.md
+    about: Follow the private reporting procedure in SECURITY.md for suspected vulnerabilities.

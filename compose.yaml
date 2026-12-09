@@ -1,0 +1,20 @@
+services:
+  beagletrack:
+    image: ${BEAGLETRACK_IMAGE:-ghcr.io/beaglestack/beagletrack:rc01}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "${BEAGLETRACK_BIND_IP:-127.0.0.1}:${BEAGLETRACK_PORT:-8080}:8080"
+    environment:
+      APP_COOKIE_SECURE: "${APP_COOKIE_SECURE:-auto}"
+    volumes:
+      - beagletrack-data:/var/lib/beagletrack
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,nosuid,nodev,noexec
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  beagletrack-data:

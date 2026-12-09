@@ -1,0 +1,44 @@
+name: Tracker integration request
+description: Suggest a tracker with an authorized integration path.
+labels: [tracker-integration]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include passwords, API tokens, cookies, passkeys, private account information, or confidential tracker information.
+        For official integration requests and private technical discussions, email [tracker@beaglestack.com](mailto:tracker@beaglestack.com).
+  - type: input
+    id: tracker
+    attributes:
+      label: Tracker name, where public disclosure is permitted
+  - type: input
+    id: website
+    attributes:
+      label: Public website URL, where permitted
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Tracker platform
+      options: [UNIT3D, Gazelle, Other, Unknown]
+    validations:
+      required: true
+  - type: dropdown
+    id: availability
+    attributes:
+      label: Is there an account statistics API?
+      options: ["Yes", "No", Unknown]
+    validations:
+      required: true
+  - type: input
+    id: documentation
+    attributes:
+      label: Public API documentation, if available
+  - type: dropdown
+    id: staff
+    attributes:
+      label: Can tracker staff be contacted about the integration?
+      options: ["Yes", "No", Unknown]
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional information suitable for public discussion

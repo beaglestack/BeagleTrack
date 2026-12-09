@@ -7,7 +7,7 @@ Copyright © 2026 BeagleStack contributors for original BeagleTrack material and
 | Chart.js 4.6.3 | MIT | [Source](https://github.com/chartjs/Chart.js/tree/027cc91d6ef936d545bb4eb630aecf298240c02a) · [Notice](public/assets/LICENSE-chartjs.txt) |
 | @kurkle/color 0.6.6 | MIT, included in Chart.js UMD | [Source](https://github.com/kurkle/color/tree/95f376562d3440ee2293a561baad60d2f267d04e) · [Notice](public/assets/LICENSE-kurkle-color.txt) |
 | Lucide static 1.88.0 | ISC with MIT notices for Feather-derived icons | [Source](https://github.com/lucide-icons/lucide/tree/2f44fd7ca3943a86f73de4416ab316c8261eb232) · [Notice](public/assets/LICENSE-lucide.txt) |
-| Barlow Semi Condensed, Fontsource package 5.3.1 | SIL Open Font License 1.1, retained for the bundled font files | [Font source](https://github.com/jpt/barlow) · [Packaged version](https://www.npmjs.com/package/@fontsource/barlow-semi-condensed/v/5.3.1) · [Notice](public/assets/LICENSE-barlow.txt) |
+| Barlow Semi Condensed, Fontsource package 5.3.1 | SIL Open Font License 1.1, retained for the bundled font files | [Font source](https://github.com/jpt/barlow) · [Packaged version](https://registry.npmjs.org/@fontsource/barlow-semi-condensed/5.3.1) · [Notice](public/assets/LICENSE-barlow.txt) |
 
 The bundled Chart.js UMD JavaScript has its source map reference removed. The font files are four Latin WOFF2 styles from Fontsource's Barlow Semi Condensed 5.3.1 package. The Lucide SVGs are combined into a local sprite.
 

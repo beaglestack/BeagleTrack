@@ -1,5 +1,12 @@
 # Security
 
+## Supported versions
+
+| Version | Security support |
+| --- | --- |
+| [RC01](https://github.com/beaglestack/BeagleTrack/releases/tag/rc01) | Current public prerelease. Security reports are accepted for both the Docker and native PHP distributions. |
+| Earlier development builds | Unsupported. |
+
 ## Deployment
 
 BeagleTrack stores privileged tracker and SeedBox credentials. Keep it behind a private network, VPN or HTTPS reverse proxy. Compose binds to loopback by default. First-run setup requires a code obtained through the local server CLI and a valid CSRF token. Use HTTPS or loopback during setup. Once the administrator exists, the setup code can no longer be used.

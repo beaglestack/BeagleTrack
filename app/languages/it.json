@@ -404,6 +404,6 @@
     "Valore numerico non valido: {field}.": "Valore numerico non valido: {field}.",
     "Invalid news page.": "Pagina delle notizie non valida.",
     "News is temporarily unavailable.": "Le notizie sono temporaneamente non disponibili.",
-    "Host announce": "Host announce"
+    "Host announce": "Host di announce"
   }
 }

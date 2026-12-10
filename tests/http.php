@@ -104,6 +104,11 @@ $headers = ['Content-Type: application/json', 'X-CSRF-Token: ' . $newToken];
 [, $invalidJson] = http('/?api=theme', 400, '{', $headers);
 expect(json_decode($invalidJson, true) === ['error'=>'Invalid JSON document.'], 'Invalid JSON preserves the API error response');
 
+$invalidAnnounceHosts = json_encode(['name'=>'Localization fixture', 'announce_hosts'=>['invalid-type']], JSON_THROW_ON_ERROR);
+[, $englishValidation] = http('/?api=create', 422, $invalidAnnounceHosts, $headers);
+expect(json_decode($englishValidation, true, 512, JSON_THROW_ON_ERROR) === ['error'=>'Invalid text: Announce hosts.'],
+    'The API returns the English validation message to the frontend with a string error field');
+
 $connector = ['name'=>'Localization fixture', 'connector'=>'json', 'connector_config'=>[
     'endpoint'=>'https://example.org/api', 'auth'=>'bearer', 'map'=>['uploaded'=>'bad path'],
 ]];
@@ -128,6 +133,9 @@ expect(str_contains($english, '<html lang="en"') && str_contains($english, 'My t
 http('/', 303, http_build_query(['action'=>'language', 'csrf'=>$newToken, 'language'=>'it']));
 [, $italian] = http('/', 200);
 expect(str_contains($italian, '<html lang="it"') && str_contains($italian, 'Aggiungi il primo tracker'), 'Italiano disponibile nelle impostazioni');
+[, $italianValidation] = http('/?api=create', 422, $invalidAnnounceHosts, $headers);
+expect(json_decode($italianValidation, true, 512, JSON_THROW_ON_ERROR) === ['error'=>'Testo non valido: Host di announce.'],
+    'The same API validation error reaches the frontend in Italian with the same status and JSON shape');
 [, $italianDetail] = http('/?api=tracker-detail&id=' . $fixtureId, 200);
 [, $italianTrackers] = http('/?api=trackers', 200);
 $italianRows = array_column(json_decode($italianTrackers, true), null, 'id');

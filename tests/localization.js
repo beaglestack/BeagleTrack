@@ -9,7 +9,10 @@ const source = fs.readFileSync(path.join(__dirname, '../public/assets/app.js'), 
 const readCatalog = (locale) => JSON.parse(fs.readFileSync(path.join(__dirname, '../app/languages', locale + '.json'), 'utf8')).messages;
 const english = readCatalog('en');
 const italian = readCatalog('it');
+assert.equal(Object.keys(english).length, 403);
 assert.deepEqual(Object.keys(english).sort(), Object.keys(italian).sort());
+assert.equal(english['Host announce'], 'Announce hosts');
+assert.equal(italian['Host announce'], 'Host di announce');
 
 function browser(messages, response) {
     const redirects = [];
@@ -46,6 +49,16 @@ async function test() {
         ok: false, status: 422, json: async () => ({ error: 'Richiesta fallita.' }),
     });
     await assert.rejects(serverError.request(), { message: 'Richiesta fallita.', status: 422 });
+    for (const [messages, message] of [
+        [english, 'Invalid text: Announce hosts.'],
+        [italian, 'Testo non valido: Host di announce.'],
+    ]) {
+        const validationError = browser(messages, {
+            ok: false, status: 422, json: async () => ({ error: message }),
+        });
+        await assert.rejects(validationError.request(), { message, status: 422 });
+    }
+
     console.log('OK  JavaScript session and API fallback localization');
 }
 

@@ -38,6 +38,14 @@ function jsonResponse($value, int $status = 200): void
     exit;
 }
 
+function localizeTrackerResponse(array $tracker): array
+{
+    if (isset($tracker['sync_error'])) {
+        $tracker['sync_error'] = localizeErrorMessage($tracker['sync_error']);
+    }
+    return $tracker;
+}
+
 function requestId(): int
 {
     $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -114,7 +122,7 @@ try {
                 platformConnectorCatalog($db, true);
                 $rows = $db->query('SELECT * FROM trackers ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
                 $icons = array_column(catalogOptions($db), 'icon', 'id');
-                jsonResponse(array_map(static fn(array $row): array => publicTracker($row)
+                jsonResponse(array_map(static fn(array $row): array => localizeTrackerResponse(publicTracker($row))
                     + ['icon'=>$icons[$row['preset_id'] ?? ''] ?? null], publishedTrackerRows($db, $rows)));
             case ['GET', 'tracker-presets']:
                 platformConnectorCatalog($db, true);
@@ -130,7 +138,7 @@ try {
                 $tracker = publicTracker(requirePublishedTracker($db, record($db, $id)));
                 $history = query($db, 'SELECT * FROM snapshots WHERE tracker_id=? ORDER BY recorded_at DESC,id DESC LIMIT 10', [$id])
                     ->fetchAll(PDO::FETCH_ASSOC);
-                jsonResponse(['tracker' => $tracker, 'history' => $history]);
+                jsonResponse(['tracker' => localizeTrackerResponse($tracker), 'history' => $history]);
             case ['GET', 'tracker-seedbox']:
                 jsonResponse(seedboxData($db, requirePublishedTracker($db, record($db, requestId()))));
             case ['GET', 'seedbox-config']:
@@ -157,9 +165,9 @@ try {
                 header('Content-Disposition: attachment; filename="beagletrack.json"');
                 jsonResponse($export);
             case ['POST', 'create']:
-                jsonResponse(saveTracker($db, jsonInput(), null), 201);
+                jsonResponse(localizeTrackerResponse(saveTracker($db, jsonInput(), null)), 201);
             case ['POST', 'update']:
-                jsonResponse(saveTracker($db, jsonInput(), requestId()));
+                jsonResponse(localizeTrackerResponse(saveTracker($db, jsonInput(), requestId())));
             case ['POST', 'delete']:
                 $change = query($db, 'DELETE FROM trackers WHERE id=? AND revision=?', [requestId(), jsonInput()['revision'] ?? -1]);
                 if ($change->rowCount() === 0) {
@@ -167,9 +175,9 @@ try {
                 }
                 jsonResponse(['ok' => true]);
             case ['POST', 'sync']:
-                jsonResponse(synchronize($db, requestId()));
+                jsonResponse(localizeTrackerResponse(synchronize($db, requestId())));
             case ['POST', 'sync-due']:
-                jsonResponse(synchronize($db, requestId(), onlyDue: true));
+                jsonResponse(localizeTrackerResponse(synchronize($db, requestId(), onlyDue: true)));
             case ['POST', 'tracker-availability']:
                 jsonResponse(refreshTrackerAvailability($db, requestId()));
             case ['POST', 'seedbox-config']:
@@ -237,7 +245,7 @@ try {
         throw new AppError('Metodo non consentito.', 405);
     }
 } catch (AppError $exception) {
-    $error = tr($exception->getMessage());
+    $error = localizeErrorMessage($exception->getMessage());
     if ($api !== null) {
         jsonResponse(['error' => $error], $exception->status);
     }

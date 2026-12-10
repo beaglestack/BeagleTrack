@@ -57,16 +57,16 @@ function database(): PDO
     $directory = realpath(setting('APP_DATA_DIR', DEFAULT_DATA_DIR));
     $public = realpath(__DIR__ . '/../public');
     if ($directory === false || $public === false) {
-        throw new RuntimeException('Directory applicativa o dati non valida.');
+        throw new RuntimeException('Invalid application or data directory.');
     }
     $relative = str_replace('\\', '/', $directory);
     $web = str_replace('\\', '/', $public);
     if (str_starts_with(strtolower($relative . '/'), strtolower($web . '/'))) {
-        throw new RuntimeException('Directory dati non valida.');
+        throw new RuntimeException('Invalid data directory.');
     }
     $file = $directory . DIRECTORY_SEPARATOR . 'beagletrack.sqlite';
     if (is_link($file)) {
-        throw new RuntimeException('File database non valido.');
+        throw new RuntimeException('Invalid database file.');
     }
     // SQLite files inherit the shared group from the setgid data directory.
     $previousMask = umask(0007);
@@ -169,7 +169,7 @@ function encryptionKey(): string
     $encoded = setting('APP_ENCRYPTION_KEY') ?: readInstallationSecret('encryption.key');
     $key = base64_decode($encoded, true);
     if ($key === false || strlen($key) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
-        throw new RuntimeException('APP_ENCRYPTION_KEY deve contenere 32 byte in Base64.');
+        throw new RuntimeException('APP_ENCRYPTION_KEY must contain 32 bytes encoded in Base64.');
     }
     return $key;
 }
@@ -204,7 +204,7 @@ function beginSession(bool $setup): void
     ini_set('session.gc_maxlifetime', '28800');
     $namespace = setting('APP_SESSION_NAMESPACE');
     if ($namespace !== '' && !preg_match('/\A[a-z0-9]{8,24}\z/', $namespace)) {
-        throw new RuntimeException('Namespace della sessione non valido.');
+        throw new RuntimeException('Invalid session namespace.');
     }
     session_name('beagletrack' . ($namespace === '' ? '' : '_' . $namespace) . ($setup ? '_setup' : ''));
     $policy = setting('APP_COOKIE_SECURE', 'auto');

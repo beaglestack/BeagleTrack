@@ -9,10 +9,10 @@ function readPassword(): string
     if (!$interactive) {
         return rtrim(fgets(STDIN, 1026) ?: '', "\r\n");
     }
-    fwrite(STDERR, 'Password amministratore (almeno 8 caratteri): ');
+    fwrite(STDERR, 'Administrator password (at least 8 characters): ');
     system('stty -echo', $status);
     if ($status !== 0) {
-        throw new RuntimeException('Impossibile disattivare l’eco del terminale.');
+        throw new RuntimeException('Could not disable terminal echo.');
     }
     try {
         return rtrim(fgets(STDIN, 1026) ?: '', "\r\n");
@@ -32,20 +32,20 @@ try {
         }
         prepareEncryptionKey($db);
         createInitialAdmin($db, $argv[2] ?? '', $argv[3] ?? null, readPassword());
-        fwrite(STDOUT, "Amministratore configurato.\n");
+        fwrite(STDOUT, "Administrator configured.\n");
         exit;
     }
     if ($mode === 'backup' && isset($argv[2])) {
         $db = database();
         query($db, 'VACUUM INTO ?', [$argv[2]]);
-        fwrite(STDOUT, "Backup SQLite completato.\n");
+        fwrite(STDOUT, "SQLite backup completed.\n");
         exit;
     }
     if ($mode === 'restore' && !stream_isatty(STDIN)) {
         encryptionKey();
         $temporary = tempnam(sys_get_temp_dir(), 'beagle-restore-');
         if ($temporary === false) {
-            throw new RuntimeException('Impossibile preparare il ripristino.');
+            throw new RuntimeException('Could not prepare the restore.');
         }
         try {
             $file = fopen($temporary, 'wb');
@@ -56,7 +56,7 @@ try {
             if ($backup->querySingle('PRAGMA integrity_check') !== 'ok'
                 || !in_array($backup->querySingle('PRAGMA user_version'), range(1, BEAGLETRACK_SCHEMA_VERSION), true)
                 || $backup->querySingle("SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('admins','trackers','snapshots','rate_limits')") !== 4) {
-                throw new RuntimeException('Backup incompatibile o danneggiato.');
+                throw new RuntimeException('Incompatible or damaged backup.');
             }
             $db = database();
             $db = null;
@@ -64,11 +64,11 @@ try {
             $target->enableExceptions(true);
             $target->busyTimeout(5000);
             if (!$backup->backup($target)) {
-                throw new RuntimeException('Ripristino SQLite fallito.');
+                throw new RuntimeException('SQLite restore failed.');
             }
             $target->close();
             $backup->close();
-            fwrite(STDOUT, "Ripristino SQLite completato.\n");
+            fwrite(STDOUT, "SQLite restore completed.\n");
         } finally {
             if (isset($backup)) {
                 unset($backup);
@@ -77,8 +77,8 @@ try {
         }
         exit;
     }
-    throw new RuntimeException('Uso: php bin/admin.php init <utente> [email] | backup <file> | restore < backup.sqlite');
+    throw new RuntimeException('Usage: php bin/admin.php init <username> [email] | backup <file> | restore < backup.sqlite');
 } catch (Throwable $exception) {
-    fwrite(STDERR, $exception->getMessage() . PHP_EOL);
+    fwrite(STDERR, localizeErrorMessage($exception->getMessage()) . PHP_EOL);
     exit(1);
 }

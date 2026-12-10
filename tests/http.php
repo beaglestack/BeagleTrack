@@ -77,7 +77,8 @@ if (($argv[3] ?? '') === '--setup') {
 expect(stripos($setupHeaders . $headers, 'HttpOnly') !== false && stripos($setupHeaders . $headers, 'SameSite=Strict') !== false
     && stripos($headers, 'Content-Security-Policy:') !== false && str_contains($html, 'Sign in to BeagleTrack'),
     'Login e intestazioni di sicurezza');
-http('/?api=trackers', 401);
+[, $unauthorized] = http('/?api=trackers', 401);
+expect(json_decode($unauthorized, true) === ['error'=>'Sign in to continue.'], 'Unauthenticated API response defaults to English');
 http('/?api=export', 401);
 http('/?api=test-connection', 401, '{}', ['Content-Type: application/json']);
 http('/?api=seedbox-config', 401);
@@ -90,7 +91,8 @@ http('/secrets/beagletrack.ini', 404);
 http('/.git/config', 404);
 $token = csrf($html);
 $login = ['action' => 'login', 'username' => $user, 'password' => $password, 'csrf' => $token];
-http('/', 403, http_build_query(['csrf' => 'errato'] + $login));
+[, $invalidSession] = http('/', 403, http_build_query(['csrf' => 'errato'] + $login));
+expect(str_contains($invalidSession, 'Invalid session or request. Reload the page.'), 'The HTTP session error is shown in English');
 $wrong = http_build_query(['password' => 'test errato'] + $login);
 http('/', 401, $wrong);
 http('/', 303, http_build_query($login));
@@ -99,6 +101,23 @@ $newToken = csrf($html);
 expect($newToken !== $token && str_contains($html, 'Welcome to BeagleTrack') && str_contains($html, 'Add your first tracker'),
     'Rotazione token e dashboard di benvenuto in inglese');
 $headers = ['Content-Type: application/json', 'X-CSRF-Token: ' . $newToken];
+[, $invalidJson] = http('/?api=theme', 400, '{', $headers);
+expect(json_decode($invalidJson, true) === ['error'=>'Invalid JSON document.'], 'Invalid JSON preserves the API error response');
+
+$connector = ['name'=>'Localization fixture', 'connector'=>'json', 'connector_config'=>[
+    'endpoint'=>'https://example.org/api', 'auth'=>'bearer', 'map'=>['uploaded'=>'bad path'],
+]];
+[, $invalidPath] = http('/?api=test-connection', 422, json_encode($connector), $headers);
+expect(json_decode($invalidPath, true) === ['error'=>'Invalid JSON path: uploaded.'], 'Connector errors retain the JSON field in English');
+
+$connector['connector_config']['map']['uploaded'] = 'uploaded';
+[, $created] = http('/?api=create', 201, json_encode($connector), $headers);
+$fixtureId = json_decode($created, true)['id'];
+[, $failedSync] = http('/?api=sync&id=' . $fixtureId, 200, '{}', $headers);
+$sync = json_decode($failedSync, true);
+expect($sync['sync_status'] === 'error' && $sync['sync_error'] === 'Enter a valid bearer token.',
+    'Sync returns a localized string with the existing API shape and status');
+
 http('/?api=theme', 200, '{"theme":"light"}', $headers);
 [, $englishAfterTheme] = http('/', 200);
 expect(str_contains($englishAfterTheme, '<html lang="en" data-theme="light">'), 'Il primo salvataggio del tema conserva la lingua predefinita');
@@ -109,6 +128,13 @@ expect(str_contains($english, '<html lang="en"') && str_contains($english, 'My t
 http('/', 303, http_build_query(['action'=>'language', 'csrf'=>$newToken, 'language'=>'it']));
 [, $italian] = http('/', 200);
 expect(str_contains($italian, '<html lang="it"') && str_contains($italian, 'Aggiungi il primo tracker'), 'Italiano disponibile nelle impostazioni');
+[, $italianDetail] = http('/?api=tracker-detail&id=' . $fixtureId, 200);
+[, $italianTrackers] = http('/?api=trackers', 200);
+$italianRows = array_column(json_decode($italianTrackers, true), null, 'id');
+$italianError = 'Inserisci un token Bearer valido.';
+expect(json_decode($italianDetail, true)['tracker']['sync_error'] === $italianError
+    && $italianRows[$fixtureId]['sync_error'] === $italianError, 'Previously stored sync errors follow the selected language in detail and list');
+http('/?api=delete&id=' . $fixtureId, 200, json_encode(['revision'=>$sync['revision']]), $headers);
 [, $newsItalian] = http('/?page=news', 200);
 expect(str_contains($newsItalian, '<html lang="it"') && str_contains($newsItalian, 'lang="en" aria-label="News"')
     && str_contains($newsItalian, 'Load more news'), 'News in inglese anche con interfaccia italiana');

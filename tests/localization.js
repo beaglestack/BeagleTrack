@@ -1,0 +1,55 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '../public/assets/app.js'), 'utf8');
+const readCatalog = (locale) => JSON.parse(fs.readFileSync(path.join(__dirname, '../app/languages', locale + '.json'), 'utf8')).messages;
+const english = readCatalog('en');
+const italian = readCatalog('it');
+assert.deepEqual(Object.keys(english).sort(), Object.keys(italian).sort());
+
+function browser(messages, response) {
+    const redirects = [];
+    const scope = vm.createContext({
+        document: {
+            body: { dataset: { page: 'search', base: '/', messages: JSON.stringify(messages) } },
+            querySelector: () => ({ content: 'fixture-csrf-token' }),
+            documentElement: { lang: 'en' },
+            addEventListener() {},
+        },
+        fetch: async () => response,
+        location: { assign: (url) => redirects.push(url) },
+        setInterval() {},
+        URLSearchParams,
+    });
+    vm.runInContext(source, scope);
+    return { request: () => vm.runInContext("api('trackers')", scope), redirects };
+}
+
+async function test() {
+    const expired = browser(english, { ok: false, status: 401 });
+    await assert.rejects(expired.request(), { message: 'Session expired.' });
+    assert.deepEqual(expired.redirects, ['/']);
+
+    const invalidJson = browser(english, {
+        ok: false, status: 503, json: async () => { throw new SyntaxError('invalid JSON'); },
+    });
+    await assert.rejects(invalidJson.request(), { message: 'Request failed.', status: 503 });
+
+    const emptyError = browser(italian, { ok: false, status: 503, json: async () => ({ ok: false }) });
+    await assert.rejects(emptyError.request(), { message: 'Richiesta fallita.', status: 503 });
+
+    const serverError = browser(english, {
+        ok: false, status: 422, json: async () => ({ error: 'Richiesta fallita.' }),
+    });
+    await assert.rejects(serverError.request(), { message: 'Richiesta fallita.', status: 422 });
+    console.log('OK  JavaScript session and API fallback localization');
+}
+
+test().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});

@@ -88,7 +88,7 @@ function readPresetDirectory(string $directory, array $published): array
 {
     if (!file_exists($directory) && !is_link($directory)) return [$published, []];
     if (is_link($directory) || !is_dir($directory) || !is_readable($directory)) {
-        return [$published, ['Impossibile leggere la cartella dei preset.']];
+        return [$published, [tr('Impossibile leggere la cartella dei preset.')]];
     }
     $catalog = $published;
     $names = array_fill_keys(array_map('strtolower', array_keys($catalog)), true);
@@ -108,7 +108,7 @@ function readPresetDirectory(string $directory, array $published): array
         } catch (JsonException) {
             $errors[] = basename($file) . ' · ' . tr('JSON non valido.');
         } catch (AppError $error) {
-            $errors[] = basename($file) . ' · ' . tr($error->getMessage());
+            $errors[] = basename($file) . ' · ' . localizeErrorMessage($error->getMessage());
         }
     }
     uksort($catalog, 'strnatcasecmp');

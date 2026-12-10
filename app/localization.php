@@ -62,7 +62,8 @@ function currentLanguage(): string
 
 function languageMessages(): array
 {
-    return $GLOBALS['beagletrack_language_pack']['messages'] ?? localLanguages()[currentLanguage()]['messages'] ?? [];
+    $active = $GLOBALS['beagletrack_language_pack']['messages'] ?? localLanguages()[currentLanguage()]['messages'] ?? [];
+    return $active + (localLanguages()[DEFAULT_LANGUAGE]['messages'] ?? []);
 }
 
 function loadLanguage(PDO $db, bool $refresh = false, ?callable $transport = null): void
@@ -95,4 +96,32 @@ function saveLanguage(PDO $db, mixed $code, ?callable $transport = null): void
 function tr(string $message, array $parameters = []): string
 {
     return strtr(languageMessages()[$message] ?? $message, $parameters);
+}
+
+function localizeErrorMessage(string $message): string
+{
+    // Recover parameters from connector errors and existing sync_error records.
+    $templates = [
+        '/\AL’API ha restituito HTTP ([0-9]+)\. Verifica endpoint e credenziale\.\z/u'
+            => ['L’API ha restituito HTTP {status}. Verifica endpoint e credenziale.', '{status}'],
+        '/\APercorso JSON non valido: ([a-z_]+)\.\z/'
+            => ['Percorso JSON non valido: {field}.', '{field}'],
+        '/\ATesto non valido: ([^.]+)\.\z/u'
+            => ['Testo non valido: {field}.', '{field}'],
+        '/\AValore numerico non valido: ([a-z_]+)\.\z/'
+            => ['Valore numerico non valido: {field}.', '{field}'],
+    ];
+
+    foreach ($templates as $pattern => [$template, $placeholder]) {
+        if (preg_match($pattern, $message, $matches)) {
+            $value = match ($matches[1]) {
+                'stato' => tr('Stato'),
+                'host announce' => tr('Host announce'),
+                default => $placeholder === '{field}' ? tr($matches[1]) : $matches[1],
+            };
+            return tr($template, [$placeholder => $value]);
+        }
+    }
+
+    return tr($message);
 }

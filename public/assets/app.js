@@ -63,13 +63,13 @@ async function api(action, { id, data, post = data !== undefined, params = {} } 
         location.assign(base);
         throw new Error(tr('Sessione scaduta.'));
     }
-    const result = await response.json();
     if (!response.ok) {
-        const error = new Error(result.error ?? tr('Richiesta fallita.'));
+        const result = await response.json().catch(() => null);
+        const error = new Error(result?.error ?? tr('Richiesta fallita.'));
         error.status = response.status;
         throw error;
     }
-    return result;
+    return response.json();
 }
 
 function byteText(value) {
@@ -358,7 +358,7 @@ async function refreshOne(id, silent = false) {
     try {
         const row = await api('sync', { id, post: true });
         merge(row);
-        if (!silent) notify(row.sync_error ? row.name + ' · ' + tr(row.sync_error) : tr('{name} aggiornato.', { name: row.name }), Boolean(row.sync_error));
+        if (!silent) notify(row.sync_error ? row.name + ' · ' + row.sync_error : tr('{name} aggiornato.', { name: row.name }), Boolean(row.sync_error));
         return row.sync_status === 'ok';
     } catch (error) {
         await reloadOnConflict(error);
@@ -425,7 +425,7 @@ function updateConnectorFields() {
     });
     $('#connector-kind').hidden = knownConnector;
     $('#credential-label').textContent = type === 'mam' ? 'Cookie mam_id'
-        : type === 'json' && auth === 'cookie' ? tr('Valore del cookie') : 'Token API';
+        : type === 'json' && auth === 'cookie' ? tr('Valore del cookie') : tr('Token API');
     const definition = type === 'recipe' ? JSON.parse(form.elements.recipe_config.value || '{}') : {};
     const recipeAuth = definition.recipe?.auth;
     const apiUsername = type === 'catalog-api' && ['anthelion', 'nebulance'].includes(form.elements.api_profile.value)
@@ -866,7 +866,7 @@ async function startTrackerDetail(id) {
         [tr('Tempo medio di seed'), durationText(details.average_seed_seconds)], [tr('Tempo totale di seed'), durationText(details.total_seed_seconds)],
         [tr('Ultimo successo'), timestampText(tracker.last_success_at)], [tr('Ultimo tentativo'), timestampText(tracker.last_sync)]
     ]);
-    $('#detail-status').textContent = tracker.sync_error ? tr(tracker.sync_error) : (history.length ? '' : tr('Nessun campione registrato.'));
+    $('#detail-status').textContent = tracker.sync_error ? tracker.sync_error : (history.length ? '' : tr('Nessun campione registrato.'));
     $('#detail-history').replaceChildren(...history.map((point) => {
         const row = element('tr');
         cell(row, tr('Data'), timestampText(point.recorded_at));

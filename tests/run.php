@@ -22,6 +22,21 @@ function rejects(int $status, callable $work): void
     throw new RuntimeException('Atteso rifiuto HTTP ' . $status);
 }
 
+$english = localLanguages()['en']['messages'];
+$italian = localLanguages()['it']['messages'];
+check(array_keys($english) === array_keys($italian), 'English and Italian catalogs have identical keys');
+check(currentLanguage() === 'en'
+    && localizeErrorMessage('L’API ha restituito HTTP 503. Verifica endpoint e credenziale.')
+        === 'The API returned HTTP 503. Check the endpoint and credential.'
+    && localizeErrorMessage('Testo non valido: Nome utente.') === 'Invalid text: Username.'
+    && localizeErrorMessage('Valore numerico non valido: uploaded.') === 'Invalid numeric value: uploaded.'
+    && localizeErrorMessage('Errore interno del connettore.') === 'Internal connector error.',
+    'The English default localizes stored and parameterized errors');
+$GLOBALS['beagletrack_language_pack'] = ['messages'=>['Richiesta fallita.'=>'Échec de la requête.']];
+check(tr('Richiesta fallita.') === 'Échec de la requête.'
+    && tr('Sessione scaduta.') === 'Session expired.', 'A partial locale falls back to English');
+unset($GLOBALS['beagletrack_language_pack']);
+
 $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'beagletrack-test-' . bin2hex(random_bytes(6));
 mkdir($directory, 0700);
 putenv('APP_DATA_DIR=' . $directory);

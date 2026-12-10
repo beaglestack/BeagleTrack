@@ -396,6 +396,14 @@
     "Invalid or unavailable setup code.": "Invalid or unavailable setup code.",
     "Configurazione completata. Accedi per aprire la dashboard.": "Setup complete. Sign in to open the dashboard.",
     "Inserisci il codice di configurazione ottenuto dal server. BeagleTrack inizializza SQLite e protegge le credenziali con una chiave generata localmente.": "Enter the setup code from the server. BeagleTrack initializes SQLite and protects credentials with a locally generated key.",
-    "Verifica i requisiti e configura una directory scrivibile fuori dalla document root prima di continuare.": "Check the requirements and configure a writable directory outside the web document root before continuing."
+    "Verifica i requisiti e configura una directory scrivibile fuori dalla document root prima di continuare.": "Check the requirements and configure a writable directory outside the web document root before continuing.",
+    "Errore interno del connettore.": "Internal connector error.",
+    "L’API ha restituito HTTP {status}. Verifica endpoint e credenziale.": "The API returned HTTP {status}. Check the endpoint and credential.",
+    "Percorso JSON non valido: {field}.": "Invalid JSON path: {field}.",
+    "Testo non valido: {field}.": "Invalid text: {field}.",
+    "Valore numerico non valido: {field}.": "Invalid numeric value: {field}.",
+    "Invalid news page.": "Invalid news page.",
+    "News is temporarily unavailable.": "News is temporarily unavailable.",
+    "Host announce": "Announce hosts"
   }
 }

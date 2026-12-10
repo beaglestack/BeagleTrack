@@ -8,7 +8,7 @@ try {
     if (!in_array('--dry-run', $argv, true)) platformConnectorCatalog($db, true);
     $ids = dueTrackerIds($db);
     if (in_array('--dry-run', $argv, true)) {
-        fwrite(STDOUT, count($ids) . " tracker da aggiornare.\n");
+        fwrite(STDOUT, "Trackers due for refresh: " . count($ids) . ".\n");
         exit;
     }
 
@@ -19,11 +19,11 @@ try {
         try {
             $tracker = synchronize($db, (int) $id, onlyDue: true);
             if ($tracker['sync_status'] === 'error') {
-                fwrite(STDERR, "Sincronizzazione fallita per il tracker #$id.\n");
+                fwrite(STDERR, "Synchronization failed for tracker #$id.\n");
             }
         } catch (AppError $error) {
             if (!in_array($error->status, [404, 409, 410, 429], true)) {
-                fwrite(STDERR, "Impossibile aggiornare il tracker #$id.\n");
+                fwrite(STDERR, "Could not refresh tracker #$id.\n");
             }
         }
     }
@@ -35,6 +35,6 @@ try {
         }
     }
 } catch (Throwable $error) {
-    fwrite(STDERR, "Impossibile avviare la sincronizzazione BeagleTrack.\n");
+    fwrite(STDERR, "Could not start BeagleTrack synchronization.\n");
     exit(1);
 }

@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tarfile
+from urllib.parse import urlsplit
 import zipfile
 
 
@@ -32,6 +33,32 @@ def connector_data(value):
     )
 
 
+def synthetic_fixture(name, value):
+    parts = PurePosixPath(name.replace("\\", "/").casefold()).parts
+    if not any(parts[i:i + 2] == ("tests", "fixtures") for i in range(len(parts) - 1)):
+        return False
+
+    def strings(data):
+        if isinstance(data, dict):
+            for item in data.values():
+                yield from strings(item)
+        elif isinstance(data, list):
+            for item in data:
+                yield from strings(item)
+        elif isinstance(data, str):
+            yield data
+
+    try:
+        hosts = [urlsplit(item).hostname for item in strings(value) if item.lower().startswith(("http://", "https://"))]
+    except ValueError:
+        return False
+    reserved = (".test", ".example", ".invalid", ".example.com", ".example.net", ".example.org")
+    return bool(hosts) and all(
+        host and (host.endswith(reserved) or host in {"example.com", "example.net", "example.org"})
+        for host in hosts
+    )
+
+
 def check_entries(entries):
     rejected = 0
     for name, read in entries:
@@ -44,7 +71,7 @@ def check_entries(entries):
                 document = json.loads(contents)
             except (UnicodeError, json.JSONDecodeError):
                 continue
-            if connector_data(document):
+            if connector_data(document) and not synthetic_fixture(name, document):
                 rejected += 1
         elif contents.startswith(b"<?php") and all(
             signature in contents for signature in (b"Invalid catalog", b"presets", b"Catalog unavailable")

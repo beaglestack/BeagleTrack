@@ -39,7 +39,7 @@ COPY --chown=root:root app/ app/
 COPY --chown=root:root public/ public/
 COPY --chown=root:root bin/ bin/
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
-COPY docs/SOURCE.md docs/SOURCE.md
+COPY docs/SOURCE.md docs/runtime-source-index.tsv docs/
 COPY --chmod=644 deploy/docker/apache.conf /etc/apache2/sites-available/000-default.conf
 COPY --chmod=644 deploy/docker/php.ini /etc/php/8.4/apache2/conf.d/99-beagletrack.ini
 COPY --chmod=644 deploy/docker/php.ini /etc/php/8.4/cli/conf.d/99-beagletrack.ini

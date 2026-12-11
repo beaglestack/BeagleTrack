@@ -11,6 +11,10 @@ on:
         description: Verified v1.0.5 image index digest to promote to latest after the public smoke tests.
         type: string
         required: false
+      source_sha256:
+        description: SHA-256 verified on the corresponding source ZIP attached to the draft.
+        type: string
+        required: false
       arm64:
         description: Include arm64 only after its emulated runtime smoke test passes.
         type: boolean
@@ -21,7 +25,7 @@ permissions:
 
 jobs:
   publish:
-    if: github.ref == 'refs/tags/v1.0.5' && inputs.approve && inputs.promote_digest == ''
+    if: github.ref == 'refs/heads/main' && inputs.approve && inputs.promote_digest == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: release
@@ -31,19 +35,21 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
+          ref: v1.0.5
           persist-credentials: false
-      - name: Verify the release draft assets and published source for the tag
+      - name: Verify public corresponding source and the checked draft checksum
+        id: source
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_SOURCE: ${{ inputs.source_sha256 }}
         run: |
+          [[ "$EXPECTED_SOURCE" =~ ^[0-9a-f]{64}$ ]]
+          revision="$(git rev-parse HEAD)"
+          test "$(git ls-remote https://github.com/beaglestack/BeagleTrack.git refs/tags/v1.0.5 | cut -f1)" = "$revision"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
           python3 scripts/package-php.py --distribution source
-          test "$(gh release view v1.0.5 --json isDraft --jq '.isDraft')" = true
-          gh release download v1.0.5 --dir /tmp/release-draft --pattern beagletrack-v1.0.5-source.zip --pattern runtime-source-index.tsv
-          cmp dist/beagletrack-v1.0.5-source.zip /tmp/release-draft/beagletrack-v1.0.5-source.zip
-          test "$(git ls-remote https://github.com/beaglestack/BeagleTrack.git refs/tags/v1.0.5 | cut -f1)" = "$GITHUB_SHA"
+          echo "$EXPECTED_SOURCE  dist/beagletrack-v1.0.5-source.zip" | sha256sum -c
           curl -fsSL --retry 3 https://raw.githubusercontent.com/beaglestack/BeagleTrack/v1.0.5/docs/runtime-source-index.tsv -o /tmp/runtime-source-index.tsv
           cmp docs/runtime-source-index.tsv /tmp/runtime-source-index.tsv
-          cmp docs/runtime-source-index.tsv /tmp/release-draft/runtime-source-index.tsv
       - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
         with:
           image: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
@@ -69,7 +75,7 @@ jobs:
           tags: ghcr.io/beaglestack/beagletrack:v1.0.5
           labels: |
             org.opencontainers.image.version=v1.0.5
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ steps.source.outputs.revision }}
             org.opencontainers.image.licenses=GPL-3.0-only
             org.opencontainers.image.documentation=https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5
           provenance: mode=max

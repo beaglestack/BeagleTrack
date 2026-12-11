@@ -8,7 +8,9 @@ The native package includes editable runtime files. The public packager builds t
 
 BeagleStack distributes tracker definitions and catalog icons through its official catalog. The publisher belongs to the BeagleStack platform. Keep those files outside the public application tree before tagging a release. GitHub generates its own source downloads directly from the tagged tree. The public application includes its connector engine, catalog client, legacy adapters and applicable license notices.
 
-CI and the publishing workflows reject catalog material in a release ref. The packager also checks archive contents and produces only the native and corresponding source ZIPs. Historical release refs with catalog material fail the current guard. Preserve the corresponding source and notices for distributed builds when planning changes to historical packages.
+The application and catalog have independent release cycles. Manage tracker enablement, publishing configuration and catalog deployments in the separate maintenance source. Releasing the application leaves the live catalog and its enabled set as they were. Local and custom tracker definitions remain supported through `connectors.d/`, the tracker editor and the application import flow.
+
+CI checks the tracked release tree, public ZIPs, filtered Docker build context and image layers. The publishing workflows also validate GitHub attachment names against the release allowlist. Docker publishing scans the final multi-architecture OCI archive before transferring that archive to GHCR. Historical refs that include catalog material fail the current guard. Preserve the corresponding source and notices for distributed builds when planning changes to historical packages.
 
 For Docker, run `docker build -t beagletrack:v1.0.5 .` from the exact source archive. The published image embeds the license, attribution and this source notice. OCI labels identify the Git revision and v1.0.5 downloads. [Third-party notices and browser asset sources](../THIRD_PARTY_NOTICES.md)
 

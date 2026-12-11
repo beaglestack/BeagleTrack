@@ -1,12 +1,14 @@
+import io
 import json
 from pathlib import Path
 import sys
+import tarfile
 import tempfile
 import unittest
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from check_public_distribution import check_entries, check_zip
+from check_public_distribution import check_entries, check_image, check_release_assets, check_zip
 
 
 class PublicDistributionTest(unittest.TestCase):
@@ -28,9 +30,9 @@ class PublicDistributionTest(unittest.TestCase):
         definition = {"version": 2, "id": "example", "name": "Example", "connector": "json",
                       "url": "https://example.test"}
         for path, data in (
-            ("app/fixtures/example.json", json.dumps(definition).encode()),
+            ("app/fixtures/example.data", json.dumps(definition).encode()),
             ("public/payload.json", json.dumps({"presets": [definition]}).encode()),
-            ("app/other.php", b"<?php /* Invalid catalog; presets; Catalog unavailable */"),
+            ("app/other.txt", b"<?php /* Invalid catalog; presets; Catalog unavailable */"),
         ):
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Catalog-only files"):
                 check_entries([(path, lambda: data)])
@@ -44,6 +46,41 @@ class PublicDistributionTest(unittest.TestCase):
                 check_zip(path)
             with self.assertRaisesRegex(ValueError, "standalone connector ZIP"):
                 check_zip(Path(work) / "beagletrack-connectors.zip")
+
+    def test_all_image_layers_are_scanned(self):
+        def layer(path):
+            output = io.BytesIO()
+            with tarfile.open(fileobj=output, mode="w:gz") as archive:
+                body = b"fixture"
+                member = tarfile.TarInfo(path)
+                member.size = len(body)
+                archive.addfile(member, io.BytesIO(body))
+            return output.getvalue()
+
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "image.tar"
+            for catalog_in_lower_layer in (False, True):
+                first = "platform/beagletrack/connectors/example.json" if catalog_in_lower_layer else "app/engine.php"
+                with tarfile.open(path, "w") as archive:
+                    for name, body in (
+                        ("manifest.json", b'[{"Layers":["lower","upper"]}]'),
+                        ("lower", layer(first)),
+                        ("upper", layer("platform/beagletrack/.wh.connectors")),
+                    ):
+                        member = tarfile.TarInfo(name)
+                        member.size = len(body)
+                        archive.addfile(member, io.BytesIO(body))
+                if catalog_in_lower_layer:
+                    with self.assertRaisesRegex(ValueError, "Catalog-only files"):
+                        check_image(path)
+                else:
+                    check_image(path)
+
+    def test_release_attachment_names_are_allowlisted(self):
+        check_release_assets("v1.2.3", ["beagletrack-v1.2.3.zip", "runtime-source-index.tsv"])
+        for name in ("beagletrack-v1.2.3-connectors.zip", "renamed-download.zip", "beagletrack-v1.2.3.zip.sha256.bak"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "unexpected attachment"):
+                check_release_assets("v1.2.3", [name])
 
 
 if __name__ == "__main__":

@@ -40,4 +40,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           test "$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft')" = true
+          gh release view "$RELEASE_TAG" --json assets --jq '[.assets[].name]' | python3 scripts/check_public_distribution.py --release-assets "$RELEASE_TAG"
           gh release upload "$RELEASE_TAG" "dist/beagletrack-$RELEASE_TAG.zip" "dist/beagletrack-$RELEASE_TAG.zip.sha256" "dist/beagletrack-$RELEASE_TAG-source.zip" "dist/beagletrack-$RELEASE_TAG-source.zip.sha256"
+          gh release view "$RELEASE_TAG" --json assets --jq '[.assets[].name]' | python3 scripts/check_public_distribution.py --release-assets "$RELEASE_TAG"

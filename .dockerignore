@@ -13,6 +13,7 @@
 !deploy/docker/**
 !docs/
 !docs/SOURCE.md
+!docs/runtime-source-index.tsv
 **/.*
 **/*.ini
 !deploy/docker/php.ini

@@ -1,24 +1,24 @@
-name: Publish Docker v1.0.5
+name: Publish stable Docker
 on:
   workflow_dispatch:
     inputs:
       approve:
-        description: Confirm that the license and v1.0.5 image are approved for publication.
+        description: Confirm that the corresponding source and image are approved for publication.
         type: boolean
         required: true
         default: false
       promote_digest:
-        description: Verified v1.0.5 image index digest to promote to latest after the public smoke tests.
+        description: Verified stable image index digest to promote to latest after the public smoke tests.
         type: string
         required: false
       source_sha256:
         description: SHA-256 verified on the corresponding source ZIP attached to the draft.
         type: string
         required: false
-      arm64:
-        description: Include arm64 only after its emulated runtime smoke test passes.
-        type: boolean
-        default: false
+      release_tag:
+        description: Stable Git tag for a new multi-architecture image.
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -29,6 +29,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: release
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
     permissions:
       contents: read
       packages: write
@@ -38,10 +40,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Enforce catalog separation before checking out the release
-        run: python3 scripts/check_public_distribution.py --ref refs/tags/v1.0.5
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          python3 scripts/check_public_distribution.py --ref "refs/tags/$RELEASE_TAG"
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: v1.0.5
+          ref: refs/tags/${{ inputs.release_tag }}
           persist-credentials: false
       - name: Verify public corresponding source and the checked draft checksum
         id: source
@@ -50,11 +54,11 @@ jobs:
         run: |
           [[ "$EXPECTED_SOURCE" =~ ^[0-9a-f]{64}$ ]]
           revision="$(git rev-parse HEAD)"
-          test "$(git ls-remote https://github.com/beaglestack/BeagleTrack.git refs/tags/v1.0.5 | cut -f1)" = "$revision"
+          test "$(git ls-remote https://github.com/beaglestack/BeagleTrack.git "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" | tail -1 | cut -f1)" = "$revision"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           python3 scripts/package-php.py --distribution source
-          echo "$EXPECTED_SOURCE  dist/beagletrack-v1.0.5-source.zip" | sha256sum -c
-          curl -fsSL --retry 3 https://raw.githubusercontent.com/beaglestack/BeagleTrack/v1.0.5/docs/runtime-source-index.tsv -o /tmp/runtime-source-index.tsv
+          echo "$EXPECTED_SOURCE  dist/beagletrack-$RELEASE_TAG-source.zip" | sha256sum -c
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/beaglestack/BeagleTrack/$RELEASE_TAG/docs/runtime-source-index.tsv" -o /tmp/runtime-source-index.tsv
           cmp docs/runtime-source-index.tsv /tmp/runtime-source-index.tsv
       - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
         with:
@@ -62,6 +66,10 @@ jobs:
           platforms: arm64
           cache-image: false
       - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+      - name: Inspect the filtered Docker context
+        run: |
+          printf 'FROM scratch\nCOPY . /\n' | docker buildx build --file - --output type=tar,dest=/tmp/beagletrack-context.tar .
+          python3 scripts/check_public_distribution.py --context-tar /tmp/beagletrack-context.tar
       - name: Smoke-test each target before publishing
         run: |
           docker buildx build --platform linux/amd64 --load -t beagletrack:smoke-amd64 .
@@ -77,18 +85,27 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ghcr.io/beaglestack/beagletrack:v1.0.5
+          outputs: type=oci,dest=/tmp/beagletrack-release-image.tar
+          tags: ghcr.io/beaglestack/beagletrack:${{ inputs.release_tag }}
           labels: |
-            org.opencontainers.image.version=v1.0.5
+            org.opencontainers.image.version=${{ inputs.release_tag }}
             org.opencontainers.image.revision=${{ steps.source.outputs.revision }}
             org.opencontainers.image.licenses=GPL-3.0-only
-            org.opencontainers.image.documentation=https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5
+            org.opencontainers.image.documentation=https://github.com/beaglestack/BeagleTrack/releases/tag/${{ inputs.release_tag }}
           provenance: mode=max
           sbom: true
+      - name: Inspect and transfer the exact image to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/check_public_distribution.py --image /tmp/beagletrack-release-image.tar
+          gh release view "$RELEASE_TAG" --json assets --jq '[.assets[].name]' | python3 scripts/check_public_distribution.py --release-assets "$RELEASE_TAG"
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y skopeo
+          skopeo copy --all --preserve-digests --authfile "${DOCKER_CONFIG:-$HOME/.docker}/config.json" oci-archive:/tmp/beagletrack-release-image.tar "docker://ghcr.io/beaglestack/beagletrack:$RELEASE_TAG"
 
   promote:
-    if: github.ref == 'refs/tags/v1.0.5' && inputs.approve && inputs.promote_digest != ''
+    if: startsWith(github.ref, 'refs/tags/v') && inputs.approve && inputs.promote_digest != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release
@@ -105,10 +122,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EXPECTED_DIGEST: ${{ inputs.promote_digest }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           [[ "$EXPECTED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          test "$(gh release view v1.0.5 --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
           image=ghcr.io/beaglestack/beagletrack
-          digest="$(docker buildx imagetools inspect "$image:v1.0.5" --format '{{json .Manifest}}' | jq -r .digest)"
+          digest="$(docker buildx imagetools inspect "$image:$RELEASE_TAG" --format '{{json .Manifest}}' | jq -r .digest)"
           test "$digest" = "$EXPECTED_DIGEST"
           docker buildx imagetools create --tag "$image:latest" "$image@$digest"

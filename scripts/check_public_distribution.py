@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Fail publication when catalog payloads are present in public source or a ZIP."""
+"""Fail publication when catalog payloads are present in public distributions."""
 
 import argparse
 import io
 import json
 from pathlib import Path, PurePosixPath
+import re
 import subprocess
+import sys
 import tarfile
 import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG_PREFIX = ("platform", "beagletrack", "connectors")
+SCAN_BYTES = 256 * 1024
 
 
 def catalog_path(name):
@@ -32,20 +35,21 @@ def connector_data(value):
 def check_entries(entries):
     rejected = 0
     for name, read in entries:
-        suffix = PurePosixPath(name).suffix.casefold()
         if catalog_path(name):
             rejected += 1
-        elif suffix == ".json":
+            continue
+        contents = read().removeprefix(b"\xef\xbb\xbf").lstrip()
+        if contents.startswith((b"{", b"[")):
             try:
-                document = json.loads(read())
+                document = json.loads(contents)
             except (UnicodeError, json.JSONDecodeError):
                 continue
             if connector_data(document):
                 rejected += 1
-        elif suffix == ".php":
-            contents = read()
-            if b"Invalid catalog" in contents and b"presets" in contents and b"Catalog unavailable" in contents:
-                rejected += 1
+        elif contents.startswith(b"<?php") and all(
+            signature in contents for signature in (b"Invalid catalog", b"presets", b"Catalog unavailable")
+        ):
+            rejected += 1
     if rejected:
         raise ValueError(f"Catalog-only files in public distribution ({rejected}).")
 
@@ -58,19 +62,70 @@ def check_ref(ref):
     )
 
 
+def scan_tar(archive):
+    check_entries(
+        (member.name, lambda entry=member: archive.extractfile(entry).read(SCAN_BYTES))
+        for member in archive if member.isfile()
+    )
+
+
 def check_tar(data):
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
-        check_entries(
-            (member.name, lambda entry=member: archive.extractfile(entry).read())
-            for member in archive if member.isfile()
-        )
+        scan_tar(archive)
 
 
 def check_zip(path):
     if path.name.casefold().endswith("-connectors.zip"):
         raise ValueError("A standalone connector ZIP is forbidden on the public release channel.")
     with zipfile.ZipFile(path) as archive:
-        check_entries((name, lambda entry=name: archive.read(entry)) for name in archive.namelist())
+        def prefix(name):
+            with archive.open(name) as entry:
+                return entry.read(SCAN_BYTES)
+
+        check_entries((name, lambda entry=name: prefix(entry)) for name in archive.namelist())
+
+
+def check_image(path):
+    with tarfile.open(path) as archive:
+        if "manifest.json" in archive.getnames():
+            images = json.load(archive.extractfile("manifest.json"))
+            layers = {layer for image in images for layer in image["Layers"]}
+        else:
+            layers = set()
+
+            def walk(descriptors):
+                for descriptor in descriptors:
+                    digest = descriptor["digest"]
+                    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+                        raise ValueError("Invalid OCI descriptor digest.")
+                    blob = "blobs/sha256/" + digest.split(":")[1]
+                    kind = descriptor["mediaType"]
+                    if kind.endswith((".index.v1+json", ".manifest.list.v2+json")):
+                        walk(json.load(archive.extractfile(blob))["manifests"])
+                    elif kind.endswith((".manifest.v1+json", ".manifest.v2+json")):
+                        manifest = json.load(archive.extractfile(blob))
+                        walk(manifest["layers"])
+                    elif ".tar" in kind:
+                        layers.add(blob)
+                    elif not kind.startswith("application/vnd.in-toto"):
+                        raise ValueError(f"Unsupported OCI layer format: {kind}")
+
+            walk(json.load(archive.extractfile("index.json"))["manifests"])
+        if not layers:
+            raise ValueError("Image archive has no inspectable filesystem layers.")
+        for layer in sorted(layers):
+            with tarfile.open(fileobj=archive.extractfile(layer), mode="r|*") as contents:
+                scan_tar(contents)
+
+
+def check_release_assets(tag, assets):
+    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
+        raise ValueError("Expected a stable version tag.")
+    base = f"beagletrack-{tag}"
+    allowed = {base + suffix for suffix in (".zip", ".zip.sha256", "-source.zip", "-source.zip.sha256")}
+    allowed |= {"runtime-source-index.tsv", "SHA256SUMS"}
+    if any(asset not in allowed for asset in assets):
+        raise ValueError("The GitHub release includes an unexpected attachment.")
 
 
 def main():
@@ -78,6 +133,9 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--ref")
     source.add_argument("--zip", type=Path, nargs="+")
+    source.add_argument("--context-tar", type=Path)
+    source.add_argument("--image", type=Path, nargs="+")
+    source.add_argument("--release-assets", metavar="TAG")
     args = parser.parse_args()
     try:
         if args.ref:
@@ -86,9 +144,17 @@ def main():
                 text=True,
             ).strip()
             check_ref(revision)
-        else:
+        elif args.zip:
             for path in args.zip:
                 check_zip(path)
+        elif args.context_tar:
+            with tarfile.open(args.context_tar) as archive:
+                scan_tar(archive)
+        elif args.image:
+            for path in args.image:
+                check_image(path)
+        else:
+            check_release_assets(args.release_assets, json.load(sys.stdin))
     except ValueError as error:
         parser.exit(1, f"{error}\n")
 

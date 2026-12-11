@@ -46,7 +46,11 @@ jobs:
           (cd dist && sha256sum -c ./*.zip.sha256)
       - name: Validate image build and run distribution smoke tests
         run: |
+          printf 'FROM scratch\nCOPY . /\n' | docker buildx build --file - --output type=tar,dest=/tmp/beagletrack-context.tar .
+          python3 scripts/check_public_distribution.py --context-tar /tmp/beagletrack-context.tar
           docker build --tag beagletrack:ci .
+          docker image save beagletrack:ci -o /tmp/beagletrack-image.tar
+          python3 scripts/check_public_distribution.py --image /tmp/beagletrack-image.tar
           docker run --rm --entrypoint sh -v "$PWD:/source:ro" -w /source beagletrack:ci \
             -c 'find app bin platform public tests -name "*.php" -print0 | xargs -0 -n1 php -l'
           python3 tests/distributions.py --image beagletrack:ci --zip dist/beagletrack-v1.0.5.zip --rc01-image ghcr.io/beaglestack/beagletrack:rc01

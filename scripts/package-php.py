@@ -18,7 +18,7 @@ PRODUCTION = {
     "app": {".php", ".sql", ".json"},
     "bin": {".php"},
     "public": {".php", ".svg", ".woff2", ".js", ".css", ".txt"},
-    "docs": {".md", ".conf", ".png"},
+    "docs": {".md", ".conf", ".png", ".tsv"},
     "assets": {".svg", ".png"},
     "deploy/systemd": {".service", ".timer"},
 }

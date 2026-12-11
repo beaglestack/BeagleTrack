@@ -7,6 +7,10 @@ on:
         type: boolean
         required: true
         default: false
+      promote_digest:
+        description: Verified v1.0.5 image index digest to promote to latest after the public smoke tests.
+        type: string
+        required: false
       arm64:
         description: Include arm64 only after its emulated runtime smoke test passes.
         type: boolean
@@ -17,7 +21,7 @@ permissions:
 
 jobs:
   publish:
-    if: github.ref == 'refs/tags/v1.0.5' && inputs.approve
+    if: github.ref == 'refs/tags/v1.0.5' && inputs.approve && inputs.promote_digest == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: release
@@ -28,14 +32,18 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-      - name: Verify that the exact corresponding source is publicly accessible
+      - name: Verify the release draft assets and published source for the tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 scripts/package-php.py --distribution source
-          curl -fsSL --retry 3 https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5-source.zip \
-            -o /tmp/beagletrack-v1.0.5-source.zip
-          cmp dist/beagletrack-v1.0.5-source.zip /tmp/beagletrack-v1.0.5-source.zip
-          curl -fsSL --retry 3 https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/runtime-source-index.tsv -o /tmp/runtime-source-index.tsv
-          test -s /tmp/runtime-source-index.tsv
+          test "$(gh release view v1.0.5 --json isDraft --jq '.isDraft')" = true
+          gh release download v1.0.5 --dir /tmp/release-draft --pattern beagletrack-v1.0.5-source.zip --pattern runtime-source-index.tsv
+          cmp dist/beagletrack-v1.0.5-source.zip /tmp/release-draft/beagletrack-v1.0.5-source.zip
+          test "$(git ls-remote https://github.com/beaglestack/BeagleTrack.git refs/tags/v1.0.5 | cut -f1)" = "$GITHUB_SHA"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/beaglestack/BeagleTrack/v1.0.5/docs/runtime-source-index.tsv -o /tmp/runtime-source-index.tsv
+          cmp docs/runtime-source-index.tsv /tmp/runtime-source-index.tsv
+          cmp docs/runtime-source-index.tsv /tmp/release-draft/runtime-source-index.tsv
       - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
         with:
           image: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
@@ -66,3 +74,29 @@ jobs:
             org.opencontainers.image.documentation=https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5
           provenance: mode=max
           sbom: true
+
+  promote:
+    if: github.ref == 'refs/tags/v1.0.5' && inputs.approve && inputs.promote_digest != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Point latest to the externally verified image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_DIGEST: ${{ inputs.promote_digest }}
+        run: |
+          [[ "$EXPECTED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          test "$(gh release view v1.0.5 --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          image=ghcr.io/beaglestack/beagletrack
+          digest="$(docker buildx imagetools inspect "$image:v1.0.5" --format '{{json .Manifest}}' | jq -r .digest)"
+          test "$digest" = "$EXPECTED_DIGEST"
+          docker buildx imagetools create --tag "$image:latest" "$image@$digest"

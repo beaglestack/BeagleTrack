@@ -25,6 +25,7 @@ before=$(sha256sum /var/lib/dpkg/status)
 [[ ! -e /opt/beagletrack && ! -e /var/lib/beagletrack && ! -e /etc/beagletrack ]]
 expect_failure env BEAGLETRACK_APT_CONSENT=no bash "$release/install.sh"
 expect_failure env -u BEAGLETRACK_APT_CONSENT bash "$release/install.sh" </dev/null
+printf '%s\n' n | expect_failure script -qefc "env -u BEAGLETRACK_APT_CONSENT bash '$release/install.sh'" /dev/null
 [[ $(sha256sum /var/lib/dpkg/status) == "$before" ]]
 [[ ! -e /run/lock/beagletrack-install.lock && ! -e /opt/beagletrack && ! -e /var/lib/beagletrack && ! -e /etc/beagletrack ]]
 

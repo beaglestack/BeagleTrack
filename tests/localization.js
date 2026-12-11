@@ -6,6 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../public/assets/app.js'), 'utf8');
+const setupSource = fs.readFileSync(path.join(__dirname, '../public/assets/setup.js'), 'utf8');
 const readCatalog = (locale) => JSON.parse(fs.readFileSync(path.join(__dirname, '../app/languages', locale + '.json'), 'utf8')).messages;
 const english = readCatalog('en');
 const italian = readCatalog('it');
@@ -38,6 +39,45 @@ function browser(messages, response) {
 }
 
 async function test() {
+    const handlers = {};
+    let validation = '';
+    const password = { value: 'sample-password', type: 'password', addEventListener() {} };
+    const confirmation = {
+        value: 'different',
+        type: 'password',
+        addEventListener: (event, handler) => { handlers.confirmationInput = handler; },
+        setCustomValidity: (message) => { validation = message; },
+        reportValidity: () => !validation,
+    };
+    const form = {
+        elements: { password, password_confirmation: confirmation },
+        dataset: { passwordMismatch: english['Le password non coincidono.'] },
+        addEventListener: (event, handler) => { handlers.submit = handler; },
+    };
+    const toggle = {
+        hidden: true,
+        pressed: 'false',
+        getAttribute() { return this.pressed; },
+        setAttribute(name, value) { this.pressed = value; },
+        addEventListener: (event, handler) => { handlers.toggle = handler; },
+    };
+    vm.runInNewContext(setupSource, { document: { querySelector: (selector) => selector === '#setup-form' ? form : toggle } });
+    handlers.confirmationInput();
+    assert.equal(validation, 'Passwords do not match.');
+    let prevented = false;
+    handlers.submit({ preventDefault: () => { prevented = true; } });
+    assert.equal(prevented, true);
+    confirmation.value = password.value;
+    handlers.confirmationInput();
+    assert.equal(validation, '');
+    handlers.toggle();
+    assert.equal(toggle.hidden, false);
+    assert.equal(password.type, 'text');
+    assert.equal(confirmation.type, 'text');
+    handlers.toggle();
+    assert.equal(password.type, 'password');
+    assert.equal(confirmation.type, 'password');
+
     const expired = browser(english, { ok: false, status: 401 });
     assert.equal(expired.connector('manual', ' '), 'manual');
     assert.equal(expired.connector('manual', 'https://tracker.example.net/stats'), 'json');

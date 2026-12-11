@@ -1,0 +1,47 @@
+name: Attach public PHP and corresponding source
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable version tag for the reviewed draft.
+        type: string
+        required: true
+      approve:
+        description: Confirm attachment to the reviewed release draft.
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  attach:
+    if: github.ref == 'refs/heads/main' && inputs.approve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build and verify release assets
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          python3 scripts/check_public_distribution.py --ref "refs/tags/$RELEASE_TAG"
+          for distribution in php source; do
+            python3 scripts/package-php.py --ref "refs/tags/$RELEASE_TAG" --distribution "$distribution"
+          done
+          python3 scripts/check_public_distribution.py --zip "dist/beagletrack-$RELEASE_TAG.zip" "dist/beagletrack-$RELEASE_TAG-source.zip"
+          (cd dist && sha256sum -c "beagletrack-$RELEASE_TAG.zip.sha256" "beagletrack-$RELEASE_TAG-source.zip.sha256")
+      - name: Attach assets to an existing draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft')" = true
+          gh release upload "$RELEASE_TAG" "dist/beagletrack-$RELEASE_TAG.zip" "dist/beagletrack-$RELEASE_TAG.zip.sha256" "dist/beagletrack-$RELEASE_TAG-source.zip" "dist/beagletrack-$RELEASE_TAG-source.zip.sha256"

@@ -4,9 +4,12 @@ import argparse
 import hashlib
 import io
 from pathlib import Path, PurePosixPath
+import re
 import subprocess
 import tarfile
 import zipfile
+
+from check_public_distribution import check_ref, check_tar, check_zip
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,12 +26,7 @@ PRODUCTION = {
     "deploy/systemd": {".service", ".timer"},
 }
 EXCLUDED = {"secret", "secrets", "backup", "backups", "private", "keygen", "bridge", "news-publishing"}
-ARCHIVES = {
-    "php": "beagletrack-v1.0.5.zip",
-    "source": "beagletrack-v1.0.5-source.zip",
-    "connectors": "beagletrack-v1.0.5-connectors.zip",
-}
-CONNECTORS = "platform/beagletrack/connectors/"
+SUFFIXES = {"php": ".zip", "source": "-source.zip"}
 
 
 def included(name):
@@ -46,10 +44,6 @@ def included(name):
 def archive_path(name, distribution):
     if distribution == "php":
         return "beagletrack/" + name if included(name) else None
-    if distribution == "connectors":
-        if name == "LICENSE":
-            return name
-        return name.removeprefix("platform/") if name.startswith(CONNECTORS) else None
     path = PurePosixPath(name)
     if (
         name.startswith("platform/beagletrack/news/")
@@ -73,15 +67,26 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ref", default="HEAD")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
-    parser.add_argument("--distribution", choices=ARCHIVES, default="php")
+    parser.add_argument("--distribution", choices=SUFFIXES, default="php")
     options = parser.parse_args()
     commit = subprocess.check_output(
         ["git", "-C", str(ROOT), "rev-parse", "--verify", "--end-of-options", options.ref + "^{commit}"],
         text=True,
     ).strip()
     source = subprocess.check_output(["git", "-C", str(ROOT), "archive", "--format=tar", commit])
+    try:
+        check_ref(commit)
+        check_tar(source)
+    except ValueError as error:
+        parser.exit(1, f"{error}\n")
+    bootstrap = subprocess.check_output(["git", "-C", str(ROOT), "show", f"{commit}:app/bootstrap.php"], text=True)
+    declared = re.search(r"^const BEAGLETRACK_VERSION = '(v[0-9]+\.[0-9]+\.[0-9]+)';$", bootstrap, re.MULTILINE)
+    if not declared:
+        parser.exit(1, "The release ref must declare a stable application version.\n")
+    if options.ref.startswith("refs/tags/") and declared.group(1) != options.ref.removeprefix("refs/tags/"):
+        parser.exit(1, "The stable tag and application version differ.\n")
     options.output.mkdir(parents=True, exist_ok=True)
-    package = options.output / ARCHIVES[options.distribution]
+    package = options.output / f"beagletrack-{declared.group(1)}{SUFFIXES[options.distribution]}"
     with tarfile.open(fileobj=io.BytesIO(source)) as archive, zipfile.ZipFile(package, "w") as target:
         for member in sorted(archive.getmembers(), key=lambda entry: entry.name):
             if member.isdir():
@@ -93,10 +98,8 @@ def main():
                 raise ValueError(f"Unexpected special file: {member.name}")
             data = archive.extractfile(member).read()
             write_entry(target, name, data, member.mode)
-            if options.distribution == "connectors" and member.name == "LICENSE":
-                write_entry(target, "beagletrack/connectors/LICENSE", data, member.mode)
-        prefix = "" if options.distribution == "connectors" else "beagletrack/"
-        write_entry(target, prefix + "SOURCE-COMMIT.txt", (commit + "\n").encode("ascii"))
+        write_entry(target, "beagletrack/SOURCE-COMMIT.txt", (commit + "\n").encode("ascii"))
+    check_zip(package)
     digest = hashlib.sha256(package.read_bytes()).hexdigest()
     package.with_suffix(".zip.sha256").write_text(f"{digest}  {package.name}\n", encoding="ascii", newline="\n")
     print(f"{package} {digest}")

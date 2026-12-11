@@ -41,7 +41,7 @@ See [CONFIGURATION.md](CONFIGURATION.md) for server settings, SeedBox requiremen
 
 ### Integrations
 
-The tracker picker lists presets published by BeagleStack and any presets installed locally by the administrator. The separate connector package supplies editable definitions for the platform. Custom tracker setup supports manual entry and documented HTTPS JSON endpoints. The connector engine supports declarative tracker recipes and legacy UNIT3D, MyAnonaMouse and catalog API adapters. Available trackers depend on the live catalog. Provider approval and API support govern what each connector can read.
+The tracker picker lists presets from the official BeagleStack catalog and any presets installed locally by the administrator. Custom tracker setup supports manual entry and documented HTTPS JSON endpoints. The connector engine supports declarative tracker recipes and legacy UNIT3D, MyAnonaMouse and catalog API adapters. Available trackers depend on the live catalog. Provider approval and API support govern what each connector can read.
 
 The regression suite checks HTTP, database and integration behavior with synthetic data. The SeedBox adapters, tracker response parsing, central preset withdrawal and offline fallback have fixture coverage. Live account access, permissions, fork-specific API variants and hosting-specific WebUI paths depend on the provider. Live integration compatibility depends on each service.
 
@@ -79,6 +79,6 @@ Run the HTTP suite against an isolated instance with synthetic data. It intentio
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for testing and reporting. Official integration requests may be sent to `tracker@beaglestack.com`. [Official website](https://www.beaglestack.com/progetto.php?slug=beagletrack)
 
-BeagleTrack and the separately packaged tracker definitions are licensed under GNU GPL version 3 only (`GPL-3.0-only`). BeagleTrack is provided without warranty. You may redistribute and modify it under the GPL. Third-party components retain the terms recorded in their notices. [License](LICENSE) · [Attribution and provenance](THIRD_PARTY_NOTICES.md)
+BeagleTrack is licensed under GNU GPL version 3 only (`GPL-3.0-only`). BeagleTrack is provided without warranty. You may redistribute and modify it under the GPL. Third-party components retain the terms recorded in their notices. [License](LICENSE) · [Attribution and provenance](THIRD_PARTY_NOTICES.md)
 
-The v1.0.5 release provides the exact source archive for the native package and Docker image, including their build recipes. The tracker connector package contains the editable JSON definitions and its publisher. [Source and distribution](docs/SOURCE.md) · [v1.0.5 release downloads](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5)
+The v1.0.5 release provides the source archive for the native package and Docker image, including their build recipes. [Source and distribution](docs/SOURCE.md) · [v1.0.5 release downloads](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5)

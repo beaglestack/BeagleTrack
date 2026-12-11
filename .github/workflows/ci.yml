@@ -37,9 +37,12 @@ jobs:
           /tmp/gitleaks dir --redact .
       - name: Build and verify release packages
         run: |
-          for distribution in php source connectors; do
+          python3 tests/public_distribution.py
+          python3 scripts/check_public_distribution.py --ref HEAD
+          for distribution in php source; do
             python3 scripts/package-php.py --distribution "$distribution"
           done
+          python3 scripts/check_public_distribution.py --zip dist/beagletrack-v1.0.5.zip dist/beagletrack-v1.0.5-source.zip
           (cd dist && sha256sum -c ./*.zip.sha256)
       - name: Validate image build and run distribution smoke tests
         run: |

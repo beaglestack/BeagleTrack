@@ -2,7 +2,13 @@
 
 The BeagleTrack v1.0.5 release assets include `beagletrack-v1.0.5-source.zip`. It identifies the exact Git commit in `SOURCE-COMMIT.txt` and includes editable PHP, JavaScript, CSS, SQL and JSON, installation and packaging scripts, and Docker build and runtime configuration. The release page provides the archive and SHA-256 checksum. [v1.0.5 release](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5) · [GNU GPL version 3](../LICENSE)
 
-The native package includes editable runtime files. Build it from the tagged source with `python3 scripts/package-php.py --ref v1.0.5`. Use `--distribution source` for the source archive and `--distribution connectors` for the editable tracker package. The connector archive includes the JSON definitions, the PHP publisher, project artwork, provenance and license.
+The native package includes editable runtime files. The public packager builds the native and corresponding source ZIPs from a reviewed release ref.
+
+## Catalog separation
+
+BeagleStack distributes tracker definitions and catalog icons through its official catalog. The publisher belongs to the BeagleStack platform. Keep those files outside the public application tree before tagging a release. GitHub generates its own source downloads directly from the tagged tree. The public application includes its connector engine, catalog client, legacy adapters and applicable license notices.
+
+CI and the publishing workflows reject catalog material in a release ref. The packager also checks archive contents and produces only the native and corresponding source ZIPs. Historical release refs with catalog material fail the current guard. Preserve the corresponding source and notices for distributed builds when planning changes to historical packages.
 
 For Docker, run `docker build -t beagletrack:v1.0.5 .` from the exact source archive. The published image embeds the license, attribution and this source notice. OCI labels identify the Git revision and v1.0.5 downloads. [Third-party notices and browser asset sources](../THIRD_PARTY_NOTICES.md)
 

@@ -46,7 +46,7 @@ jobs:
           docker build --tag beagletrack:ci .
           docker run --rm --entrypoint sh -v "$PWD:/source:ro" -w /source beagletrack:ci \
             -c 'find app bin platform public tests -name "*.php" -print0 | xargs -0 -n1 php -l'
-          python3 tests/distributions.py --image beagletrack:ci --zip dist/beagletrack-v1.0.5.zip
+          python3 tests/distributions.py --image beagletrack:ci --zip dist/beagletrack-v1.0.5.zip --rc01-image ghcr.io/beaglestack/beagletrack:rc01
       - name: Scan the Docker image for fixable high and critical vulnerabilities
         run: |
           curl -fsSL --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o /tmp/trivy.tgz

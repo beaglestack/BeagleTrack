@@ -74,7 +74,7 @@
                     <p><?= str_replace('{endpoint}', '<code>/api/user</code>', html(tr('Il connettore usa {endpoint} e il token API del tracker.'))) ?></p>
                 </div>
                 <div class="form-grid" id="json-settings" hidden>
-                    <label class="full"><?= html(tr('Endpoint HTTPS documentato')) ?><input name="endpoint" type="url" maxlength="1024"></label>
+                    <label class="full"><?= html(tr('Endpoint HTTPS documentato')) ?><input name="endpoint" type="url" pattern="[Hh][Tt][Tt][Pp][Ss]://.+" maxlength="1024"></label>
                     <p class="full" id="manual-endpoint-help"><?= html(tr('Lascia vuoto per inserire le statistiche a mano.')) ?></p>
                 </div>
                 <div class="form-grid" id="json-options" hidden>

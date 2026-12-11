@@ -103,7 +103,7 @@ check_installation_paths() {
 check_installation_paths
 
 dependency_requirements=(
-    'apache2 2.4'
+    'apache2 2.4.72'
     'ca-certificates 20230311'
     'curl 7.85'
     'php8.4-cli 8.4.0'
@@ -117,7 +117,7 @@ check_dependencies() {
     needed=()
     for requirement in "${dependency_requirements[@]}"; do
         read -r package minimum <<< "$requirement"
-        IFS=$'\t' read -r status version < <(dpkg-query -W -f='${db:Status-Status}\t${Version}\n' "$package" 2>/dev/null) || true
+        IFS=$'\t' read -r status version < <(dpkg-query -W -f='${db:Status-Status}\t${Version}\n' "$package" 2>/dev/null || true) || true
         if [[ $status != installed ]]; then
             printf '  %s: not installed (requires at least %s)\n' "$package" "$minimum" >&2
         elif ! dpkg --compare-versions "$version" ge "$minimum"; then

@@ -1,7 +1,7 @@
-FROM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runtime
 
 # Snapshot sources retain Debian signature checks and make OS patches reproducible.
-ARG DEBIAN_SNAPSHOT=20261209T150000Z
+ARG DEBIAN_SNAPSHOT=20261211T180000Z
 RUN set -eu; \
     printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/%s/ trixie main\ndeb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/%s/ trixie-security main\n' \
         "$DEBIAN_SNAPSHOT" "$DEBIAN_SNAPSHOT" > /etc/apt/sources.list; \
@@ -15,6 +15,10 @@ RUN set -eu; \
     sed -i 's|^ErrorLog .*|ErrorLog /proc/self/fd/2|' /etc/apache2/apache2.conf; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /var/log/apt/*
+
+# Copy the merged runtime so replaced Debian base binaries do not ship twice.
+FROM scratch
+COPY --from=runtime / /
 
 LABEL org.opencontainers.image.title="BeagleTrack" \
       org.opencontainers.image.description="Self-hosted tracker account dashboard" \

@@ -1,15 +1,20 @@
-FROM php:8.4.28-apache-trixie@sha256:95c1a1dfaaffef4bcfee563838c50620457a3c00196c4bf5ddb66934d707fea2
+FROM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 
 # Snapshot sources retain Debian signature checks and make OS patches reproducible.
 ARG DEBIAN_SNAPSHOT=20261209T150000Z
 RUN set -eu; \
-    printf 'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/%s/ trixie main\ndeb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/%s/ trixie-security main\n' \
+    printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/%s/ trixie main\ndeb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/%s/ trixie-security main\n' \
         "$DEBIAN_SNAPSHOT" "$DEBIAN_SNAPSHOT" > /etc/apt/sources.list; \
     rm /etc/apt/sources.list.d/debian.sources; \
     apt-get update; \
-    apt-get purge -y --auto-remove $PHPIZE_DEPS; \
-    apt-get upgrade -y --no-install-recommends; \
-    rm -rf /var/lib/apt/lists/*
+    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        apache2 ca-certificates libapache2-mod-php8.4 php8.4-curl php8.4-sqlite3; \
+    a2dismod -f mpm_event; \
+    a2enmod mpm_prefork php8.4; \
+    sed -i 's|^ErrorLog .*|ErrorLog /proc/self/fd/2|' /etc/apache2/apache2.conf; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /var/log/apt/*
 
 LABEL org.opencontainers.image.title="BeagleTrack" \
       org.opencontainers.image.description="Self-hosted tracker account dashboard" \
@@ -20,9 +25,10 @@ ENV APP_DATA_DIR=/var/lib/beagletrack \
     APACHE_RUN_DIR=/tmp/apache2 \
     APACHE_LOCK_DIR=/tmp/apache2 \
     APACHE_PID_FILE=/tmp/apache2/apache2.pid \
-    APACHE_LOG_DIR=/var/log/apache2 \
+    APACHE_LOG_DIR=/tmp/apache2 \
     APACHE_RUN_USER=www-data \
-    APACHE_RUN_GROUP=www-data
+    APACHE_RUN_GROUP=www-data \
+    BEAGLETRACK_ALLOWED_NETWORKS="127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
 
 WORKDIR /opt/beagletrack
 COPY --chown=root:root app/ app/
@@ -31,7 +37,8 @@ COPY --chown=root:root bin/ bin/
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
 COPY docs/SOURCE.md docs/SOURCE.md
 COPY --chmod=644 deploy/docker/apache.conf /etc/apache2/sites-available/000-default.conf
-COPY --chmod=644 deploy/docker/php.ini /usr/local/etc/php/conf.d/beagletrack.ini
+COPY --chmod=644 deploy/docker/php.ini /etc/php/8.4/apache2/conf.d/99-beagletrack.ini
+COPY --chmod=644 deploy/docker/php.ini /etc/php/8.4/cli/conf.d/99-beagletrack.ini
 COPY --chmod=755 deploy/docker/start.sh /usr/local/bin/beagletrack-start
 RUN printf 'Listen 8080\n' > /etc/apache2/ports.conf \
     && find app public bin -type d -exec chmod 0755 {} + \

@@ -42,6 +42,7 @@ $theme ??= 'dark';
         <script defer src="<?= html(appUrl('assets/chart.umd.min.js')) ?>"></script>
     <?php endif; ?>
     <?php if ($admin): ?><script defer src="<?= html(appUrl('assets/app.js')) ?>?v=<?= (int) filemtime(__DIR__ . '/../public/assets/app.js') ?>"></script><?php endif; ?>
+    <?php if (!$initialized): ?><script defer src="<?= html(appUrl('assets/setup.js')) ?>"></script><?php endif; ?>
 </head>
 <body data-page="<?= html($page) ?>" data-base="<?= html(appUrl()) ?>" data-messages="<?= html(json_encode(languageMessages(), JSON_THROW_ON_ERROR)) ?>">
 <?php if (!$admin): ?>
@@ -71,14 +72,13 @@ $theme ??= 'dark';
             </ul>
             <?php if ($error): ?><p class="form-error" role="alert"><?= html($error) ?></p><?php endif; ?>
             <?php if ($db !== null && !in_array(false, $installation, true) && http_response_code() !== 500): ?>
-                <p><?= html(tr('Inserisci il codice di configurazione ottenuto dal server. BeagleTrack inizializza SQLite e protegge le credenziali con una chiave generata localmente.')) ?></p>
-                <form method="post" action="<?= html(appUrl()) ?>">
+                <form id="setup-form" method="post" action="<?= html(appUrl()) ?>" data-password-mismatch="<?= html(tr('Le password non coincidono.')) ?>">
                     <input type="hidden" name="csrf" value="<?= html($csrf) ?>">
                     <input type="hidden" name="action" value="setup">
-                    <label><?= html(tr('Codice di configurazione')) ?><input name="setup_token" type="password" maxlength="64" autocomplete="off" required></label>
                     <label><?= html(tr('Nome utente')) ?><input name="username" autocomplete="username" maxlength="64" required></label>
-                    <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
                     <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="1024" required></label>
+                    <label><?= html(tr('Conferma password')) ?><input name="password_confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="1024" required></label>
+                    <button class="button" type="button" id="toggle-setup-password" aria-pressed="false" hidden><?= html(tr('Mostra password')) ?></button>
                     <button class="button primary" type="submit"><?= icon('check') ?> <?= html(tr('Crea amministratore')) ?></button>
                 </form>
 

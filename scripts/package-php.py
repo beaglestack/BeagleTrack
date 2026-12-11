@@ -12,7 +12,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {
     "README.md", "LICENSE", "CHANGELOG.md", "SECURITY.md", "CONFIGURATION.md",
-    "INSTALL.md", "THIRD_PARTY_NOTICES.md", "CONTRIBUTING.md", "install.sh",
+    "INSTALL.md", "THIRD_PARTY_NOTICES.md", "CONTRIBUTING.md", "install.sh", "uninstall.sh",
 }
 PRODUCTION = {
     "app": {".php", ".sql", ".json"},
@@ -24,9 +24,9 @@ PRODUCTION = {
 }
 EXCLUDED = {"secret", "secrets", "backup", "backups", "private", "keygen", "bridge", "news-publishing"}
 ARCHIVES = {
-    "php": "beagletrack-rc01.zip",
-    "source": "beagletrack-rc01-source.zip",
-    "connectors": "beagletrack-rc01-connectors.zip",
+    "php": "beagletrack-v1.0.5.zip",
+    "source": "beagletrack-v1.0.5-source.zip",
+    "connectors": "beagletrack-v1.0.5-connectors.zip",
 }
 CONNECTORS = "platform/beagletrack/connectors/"
 

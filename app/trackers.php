@@ -63,8 +63,10 @@ function cleanTracker(array $input): array
         $row[$field] = cleanNumber($input[$field] ?? null, $field);
     }
     $row['announce_hosts'] = cleanAnnounceHosts($input['announce_hosts'] ?? null);
-    $row['connector'] = $input['connector'] ?? 'manual';
-    $row['connector_config'] = json_encode(connectorConfig($row['connector'], $input['connector_config'] ?? []), JSON_THROW_ON_ERROR);
+    $config = $input['connector_config'] ?? [];
+    $endpoint = is_array($config) ? ($config['endpoint'] ?? null) : null;
+    $row['connector'] = $input['connector'] ?? (is_string($endpoint) && trim($endpoint) !== '' ? 'json' : 'manual');
+    $row['connector_config'] = json_encode(connectorConfig($row['connector'], $config), JSON_THROW_ON_ERROR);
     return $row;
 }
 

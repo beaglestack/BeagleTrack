@@ -1,4 +1,4 @@
-# BeagleTrack RC01
+# BeagleTrack v1.0.5
 
 ![BeagleTrack cover](assets/brand/cover.png)
 
@@ -8,30 +8,29 @@ BeagleTrack is a private, self-hosted dashboard for BitTorrent tracker accounts.
 
 ## Quick Start
 
-[RC01 release](https://github.com/beaglestack/BeagleTrack/releases/tag/rc01) · [Native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/rc01/beagletrack-rc01.zip) · [Docker image on GHCR](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack)
+[v1.0.5 release](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5) · [Native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip) · [Docker image on GHCR](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack)
 
 ### Docker
 
 On a Linux host with Docker Engine, Docker Compose v2 and `curl`, run the following from the directory where you want to keep the installation. The public image supports `linux/amd64` and `linux/arm64`. The arm64 runtime was tested under QEMU emulation.
 
 ```sh
-mkdir -p beagletrack-rc01
-cd beagletrack-rc01
-curl -fL https://raw.githubusercontent.com/beaglestack/BeagleTrack/rc01/compose.yaml -o compose.yaml
+mkdir -p beagletrack
+cd beagletrack
+curl -fL https://raw.githubusercontent.com/beaglestack/BeagleTrack/v1.0.5/compose.yaml -o compose.yaml
 docker compose pull
 docker compose up -d --wait
-docker compose exec -T beagletrack php bin/setup.php token
 ```
 
-Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) on the Docker host. Enter the setup code printed by the last command, choose an administrator username and password of at least eight characters, and enter an email address. Treat the code like a password. For remote setup, connect through an SSH tunnel to the host's loopback listener. [Docker configuration and SSH tunnel instructions](docs/INSTALL-DOCKER.md)
+Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) on the Docker host, or configure the [private LAN listener](docs/INSTALL-DOCKER.md#direct-access-on-a-private-network) before starting Compose. The first permitted visitor can set up the administrator with a username and matching passwords of at least eight characters. Complete setup on a trusted network.
 
 ### Standalone PHP
 
-Download the [native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/rc01/beagletrack-rc01.zip) and verify it against the [SHA-256 checksum](https://github.com/beaglestack/BeagleTrack/releases/download/rc01/beagletrack-rc01.zip.sha256). The package requires PHP 8.3 or later with the [required extensions](docs/INSTALL-PHP.md), a web server exposing only `public/` and a private writable data directory. RC01 was tested with Apache and PHP 8.4.28. [Native PHP guide](docs/INSTALL-PHP.md) · [Debian 13 installer](INSTALL.md)
+Download the [native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip) and verify it against the [SHA-256 checksum](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip.sha256). The package requires PHP 8.3 or later with the [required extensions](docs/INSTALL-PHP.md), a web server exposing only `public/` and a private writable data directory. The Debian distribution uses Apache and PHP 8.4. [Native PHP guide](docs/INSTALL-PHP.md) · [Debian 13 installer](INSTALL.md)
 
 See [CONFIGURATION.md](CONFIGURATION.md) for server settings, SeedBox requirements and custom files, and [SECURITY.md](SECURITY.md) for deployment boundaries and private reporting.
 
-## What RC01 includes
+## What BeagleTrack includes
 
 - Single administrator, Argon2id password hashing, protected sessions and encrypted connector credentials.
 - Tracker setup from published presets or manual entry, search and sorting, individual and bulk refresh, and tracker JSON import and export.
@@ -44,9 +43,7 @@ See [CONFIGURATION.md](CONFIGURATION.md) for server settings, SeedBox requiremen
 
 The tracker picker lists presets published by BeagleStack and any presets installed locally by the administrator. The separate connector package supplies editable definitions for the platform. Custom tracker setup supports manual entry and documented HTTPS JSON endpoints. The connector engine supports declarative tracker recipes and legacy UNIT3D, MyAnonaMouse and catalog API adapters. Available trackers depend on the live catalog. Provider approval and API support govern what each connector can read.
 
-At RC01 review, the central catalog advertised MyAnonaMouse and SeedPool. This verifies catalog discovery, while authenticated provider access is covered by synthetic test fixtures.
-
-The RC01 regression suite checks HTTP, database and integration behavior with synthetic data. The SeedBox adapters, tracker response parsing, central preset withdrawal and offline fallback have fixture coverage. Live account access, permissions, fork-specific API variants and hosting-specific WebUI paths depend on the provider. This release candidate does not certify integrations against every live service.
+The regression suite checks HTTP, database and integration behavior with synthetic data. The SeedBox adapters, tracker response parsing, central preset withdrawal and offline fallback have fixture coverage. Live account access, permissions, fork-specific API variants and hosting-specific WebUI paths depend on the provider. Live integration compatibility depends on each service.
 
 ## Screenshots
 
@@ -60,13 +57,15 @@ The application screens below use fictional tracker accounts and demonstration t
 
 Your account records, credentials and tracker history are stored on your installation. BeagleTrack sends the credentials needed for synchronization directly to the configured tracker or SeedBox endpoint.
 
-RC01 has no analytics or telemetry reporting. BeagleTrack makes credential-free HTTPS requests to the BeagleStack platform to fetch public tracker catalogs, translations, tracker icons and news. These requests carry the application user agent and may include a public filename or a news pagination cursor. The platform can see ordinary connection metadata such as the source IP address.
+BeagleTrack has no analytics or telemetry reporting. BeagleTrack makes credential-free HTTPS requests to the BeagleStack platform to fetch public tracker catalogs, translations, tracker icons and news. These requests carry the application user agent and may include a public filename or a news pagination cursor. The platform can see ordinary connection metadata such as the source IP address.
 
 Torrent-client activity and statistics credited by the tracker come from separate sources. Available account fields depend on the tracker API.
 
-RC01 supports one administrator and one SeedBox connection. Tracker JSON export omits credentials, other application settings and custom files. The Search screen is a placeholder for a future feature. [Backup and restore](docs/BACKUP-RESTORE.md) · [Upgrade](docs/UPGRADE.md)
+BeagleTrack supports one administrator and one SeedBox connection. Tracker JSON export omits credentials, other application settings and custom files. The Search screen is a placeholder for a future feature. [Backup and restore](docs/BACKUP-RESTORE.md) · [Upgrade](docs/UPGRADE.md)
 
 ## Local checks
+
+Run these commands from the source archive or repository checkout. The native runtime package excludes test scripts.
 
 ```sh
 php tests/run.php
@@ -80,6 +79,6 @@ Run the HTTP suite against an isolated instance with synthetic data. It intentio
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for testing and reporting. Official integration requests may be sent to `tracker@beaglestack.com`. [Official website](https://www.beaglestack.com/progetto.php?slug=beagletrack)
 
-BeagleTrack RC01 and the separately packaged tracker definitions are licensed under GNU GPL version 3 only (`GPL-3.0-only`). BeagleTrack is provided without warranty. You may redistribute and modify it under the GPL. Third-party components retain the terms recorded in their notices. [License](LICENSE) · [Attribution and provenance](THIRD_PARTY_NOTICES.md)
+BeagleTrack and the separately packaged tracker definitions are licensed under GNU GPL version 3 only (`GPL-3.0-only`). BeagleTrack is provided without warranty. You may redistribute and modify it under the GPL. Third-party components retain the terms recorded in their notices. [License](LICENSE) · [Attribution and provenance](THIRD_PARTY_NOTICES.md)
 
-The RC01 release provides the exact source archive for the native package and Docker image, including their build recipes. The tracker connector package contains the editable JSON definitions and its publisher. [Source and distribution](docs/SOURCE.md) · [RC01 release downloads](https://github.com/beaglestack/BeagleTrack/releases/tag/rc01)
+The v1.0.5 release provides the exact source archive for the native package and Docker image, including their build recipes. The tracker connector package contains the editable JSON definitions and its publisher. [Source and distribution](docs/SOURCE.md) · [v1.0.5 release downloads](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5)

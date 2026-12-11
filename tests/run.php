@@ -122,7 +122,7 @@ try {
 
     $fixture = [
         'name' => '<b>Fixture</b>', 'uploaded' => 1000, 'downloaded' => 250, 'ratio' => 4.25,
-        'connector' => 'json', 'credential' => $secret, 'connector_config' => [
+        'credential' => $secret, 'connector_config' => [
             'endpoint' => 'https://example.org/account', 'auth' => 'bearer',
             'map' => ['uploaded' => 'account.up', 'downloaded' => 'account.down', 'user_class' => 'account.class',
                 'unread_pm_count' => 'account.unread'],
@@ -130,7 +130,7 @@ try {
     ];
     $row = saveTracker($db, $fixture, null);
     $id = $row['id'];
-    check($row['uploaded'] === 1000 && $row['ratio'] === 4.25 && !array_key_exists('secret', $row)
+    check($row['connector'] === 'json' && $row['uploaded'] === 1000 && $row['ratio'] === 4.25 && !array_key_exists('secret', $row)
         && $row['has_secret'] && $db->query('SELECT count(*) FROM snapshots')->fetchColumn() === 1,
         'Creazione, storico manuale e segreto omesso dalla risposta');
     rejects(422, static fn() => saveTracker($db, ['name' => 'invalid', 'url' => 'javascript:alert(1)'], null));
@@ -319,11 +319,12 @@ try {
         'connector' => 'unit3d', 'credential' => $secret, 'connector_config' => ['origin' => 'https://example.net'],
     ], null, static fn() => ['ratio' => 2]);
     check($testCustomHost['ok'], 'Gli host configurati sono ammessi senza una lista opzionale');
-    createInitialAdmin($db, 'testadmin', 'admin@example.test', $password);
+    rejects(422, static fn() => createInitialAdmin($db, 'testadmin', $password, 'different'));
+    createInitialAdmin($db, 'testadmin', $password, $password);
     $admin = $db->query('SELECT * FROM admins')->fetch(PDO::FETCH_ASSOC);
-    check($admin['email'] === 'admin@example.test' && password_verify($password, $admin['password_hash']),
-        'Email salvata e password Argon2id');
-    rejects(409, static fn() => createInitialAdmin($db, 'altro', 'second@example.test', $password));
+    check($admin['email'] === null && password_get_info($admin['password_hash'])['algoName'] === 'argon2id'
+        && password_verify($password, $admin['password_hash']), 'Nessuna email richiesta e password Argon2id');
+    rejects(409, static fn() => createInitialAdmin($db, 'altro', $password, $password));
     check($db->query('SELECT count(*) FROM admins')->fetchColumn() === 1, 'Un solo amministratore iniziale');
     $extra = normalizeTrackerDetails(trackerApiDetails([
         'uploaded' => '99 GiB', 'real_uploaded' => '5 GiB', 'buffer' => '-1 GiB', 'seeding_size' => '8 GiB',

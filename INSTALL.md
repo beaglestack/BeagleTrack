@@ -1,8 +1,8 @@
-# Install BeagleTrack RC01 on Debian 13
+# Install BeagleTrack v1.0.5 on Debian 13
 
 ## Prerequisites
 
-Use a Debian 13 system with systemd, working Debian package sources and an account with `sudo` or root access. Extract the complete release on that host. The installer uses a dedicated loopback Apache listener and an application-specific PHP-FPM pool. The default listener is `127.0.0.1:8082`.
+Use Debian 13 with systemd and an account with `sudo` or root access. Verify and extract the [native PHP package](docs/INSTALL-PHP.md). The installer creates a dedicated Apache listener and PHP-FPM pool. Use the interface and network prompts for direct browser access. The default listener is `127.0.0.1:8082`.
 
 ## Install
 
@@ -12,35 +12,25 @@ From the extracted release directory:
 sudo bash ./install.sh
 ```
 
-The installer installs the Debian dependencies, copies application files to `/opt/beagletrack`, prepares the SQLite database and generates a new encryption key locally. It configures and validates Apache and PHP-FPM and then checks `http://127.0.0.1:8082/?api=health`. It leaves an existing managed configuration and database in place on a same-version rerun. Unmanaged paths or a different installed release require manual reconciliation. The installer has no upgrade or uninstall mode. A partial first install may require resolving the reported failure and reconciling its files before rerunning.
+The installer checks installed package versions first. If APT is needed, it lists the missing or outdated packages and asks permission before refreshing indexes or installing them. Use `BEAGLETRACK_APT_CONSENT=yes` to grant that permission for an unattended install. A refusal stops the install before it writes BeagleTrack files. Keep Debian security updates current through your normal maintenance process.
 
-Choose a different unused loopback port on the first install with:
-
-```sh
-sudo BEAGLETRACK_PORT=8182 bash ./install.sh
-```
-
-On the server, open `http://127.0.0.1:8082/`. For a headless server, open a tunnel from your workstation and visit `http://127.0.0.1:8082/` there:
+For an unattended install, set the address, unused port and authorized network explicitly. Substitute your server's private IPv4 address and client network.
 
 ```sh
-ssh -N -L 8082:127.0.0.1:8082 administrator@example.net
+sudo BEAGLETRACK_BIND_IP=192.168.1.20 BEAGLETRACK_PORT=8082 \
+  BEAGLETRACK_ALLOWED_NETWORK=192.168.1.0/24 bash ./install.sh
 ```
 
-Obtain the setup code as the service account, then use the first-run form to choose an administrator username, email address and password.
+Open the address printed by the installer. The first visitor admitted by Apache can create the administrator using a username and matching passwords. Complete this step while the server is reachable only from a trusted network. Use a narrower CIDR, such as a single trusted workstation address with `/32`, where appropriate. See [CONFIGURATION.md](CONFIGURATION.md#network-access) for HTTPS reverse proxy configuration.
+
+You can also create the first administrator from an interactive terminal. The command prompts for the password and confirmation.
 
 ```sh
 sudo -u www-data env APP_DATA_DIR=/var/lib/beagletrack APP_CONFIG_FILE=/etc/beagletrack/beagletrack.ini \
-  php /opt/beagletrack/bin/setup.php token
+  php8.4 /opt/beagletrack/bin/admin.php init example-admin
 ```
 
-You can also create the first administrator from an interactive terminal. The command prompts for the password:
-
-```sh
-sudo -u www-data env APP_DATA_DIR=/var/lib/beagletrack APP_CONFIG_FILE=/etc/beagletrack/beagletrack.ini \
-  php /opt/beagletrack/bin/admin.php init example-admin admin@example.net
-```
-
-Keep initial setup on the loopback listener or tunnel. Set up HTTPS according to [CONFIGURATION.md](CONFIGURATION.md) before granting additional network access.
+The installer copies the app to `/opt/beagletrack`, stores SQLite in `/var/lib/beagletrack` and keeps private configuration and the encryption key in `/etc/beagletrack`. It makes no firewall or NAT changes.
 
 ## Background refresh
 
@@ -72,9 +62,15 @@ sudo -u www-data env APP_DATA_DIR=/var/lib/beagletrack APP_CONFIG_FILE=/etc/beag
   php /opt/beagletrack/bin/admin.php restore < example.sqlite
 ```
 
+## Uninstall
+
+From the extracted native package, run `sudo bash ./uninstall.sh`. Review the listed paths and type `REMOVE`. The uninstaller removes BeagleTrack's dedicated site, pool, app files and supplied refresh units, while retaining the database and private configuration for reinstall.
+
+To erase all BeagleTrack data, run `sudo bash ./uninstall.sh --purge-data` and also type `DELETE DATA`. Keep any backups you want to retain in a separate location.
+
 ## Isolated HTTP regression test
 
-Start a temporary PHP 8.4 built-in server with `public/` as its document root. Give it a new private writable directory through `APP_DATA_DIR`. Use `APP_COOKIE_SECURE=0` for the HTTP-only loopback fixture. Run the following in a second terminal. Provide a synthetic password of at least eight characters and the output of `php bin/setup.php token` on separate lines on standard input.
+Use the [source archive](docs/SOURCE.md) or repository checkout for this procedure. The native runtime package excludes `tests/http.php`. Start an isolated PHP 8.4 built-in server with `public/` as its document root and a new private writable directory in `APP_DATA_DIR`. Set `APP_COOKIE_SECURE=0` on this loopback fixture. Run the test from the source directory in a second terminal and provide a synthetic password of at least eight characters on standard input.
 
 ```sh
 php tests/http.php http://127.0.0.1:8080 fixture-admin --setup

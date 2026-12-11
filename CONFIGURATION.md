@@ -13,7 +13,11 @@ The Debian installer sets `APP_CONFIG_FILE` to `/etc/beagletrack/beagletrack.ini
 | `APP_ALLOWED_SEEDBOX_ORIGINS` | Optional comma-separated restriction on SeedBox WebUI origins. |
 | `APP_LANGUAGE_PLATFORM` | Set to `0` to disable remote language discovery. |
 
-Use HTTPS for any access outside the loopback or SSH tunnel setup. When terminating TLS in a reverse proxy, keep the Apache backend private and set `APP_COOKIE_SECURE=1`.
+## Network access
+
+The native installer accepts `BEAGLETRACK_BIND_IP`, `BEAGLETRACK_PORT` and `BEAGLETRACK_ALLOWED_NETWORK` for an explicit private IPv4 listener and client CIDR. Docker Compose accepts `BEAGLETRACK_BIND_IP`, `BEAGLETRACK_PORT` and the space-separated `BEAGLETRACK_ALLOWED_NETWORKS` list. Bind only the intended interface and complete the initial setup while access is limited to trusted devices.
+
+For regular use, terminate TLS at a trusted reverse proxy and forward to the private Apache listener. Preserve the requested path and set `APP_COOKIE_SECURE=1` for the backend. Apply the client network restriction at the proxy when it is the only client Apache sees.
 
 ## Trackers and platform catalogs
 

@@ -1,30 +1,44 @@
 # Install with Docker
 
-The [public RC01 image](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack) is available as `ghcr.io/beaglestack/beagletrack:rc01` for `linux/amd64` and `linux/arm64`. The arm64 runtime was tested under QEMU emulation. Follow the [Quick Start](../README.md#quick-start) to download the tagged Compose file, pull and start the image, and retrieve the setup code.
+The [public image](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack) uses `ghcr.io/beaglestack/beagletrack:v1.0.5` for Linux amd64 and arm64. Use the [Quick Start](../README.md#quick-start) to obtain the versioned Compose file.
 
-## Remote setup
+## Direct access on a private network
 
-Run the Docker commands on the Docker host. From your workstation, open an SSH tunnel to the host. Replace `user@docker-host` with your SSH login.
+In the Compose directory, create an `.env` file before starting the service. Substitute your Docker host's private IPv4 address and the CIDR of your trusted client network.
 
-```sh
-ssh -N -L 8080:127.0.0.1:8080 user@docker-host
+```dotenv
+BEAGLETRACK_BIND_IP=192.168.1.20
+BEAGLETRACK_PORT=8080
+BEAGLETRACK_ALLOWED_NETWORKS=192.168.1.0/24
 ```
 
-With the tunnel running, open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) on your workstation and complete first-run setup. BeagleTrack initializes SQLite, generates its encryption key in the private volume, and closes setup after the administrator is created.
+```sh
+docker compose config --quiet
+docker compose pull
+docker compose up -d --wait
+```
 
-## Configuration and persistence
+Open `http://192.168.1.20:8080/` from an admitted device. The first permitted visitor can create the administrator with a username and matching passwords. Finish initialization while the service is reachable only from trusted devices.
 
-The Compose file binds to loopback by default. Set `BEAGLETRACK_PORT` to change the host port. Use `BEAGLETRACK_BIND_IP` only when your proxy needs a different bind address. An HTTPS proxy should retain the requested path and forward to this private listener. Set `APP_COOKIE_SECURE=1` for HTTPS termination at a trusted proxy. Use the same host and scheme throughout setup.
+The default host bind is loopback. Apache also checks the connection source against the configured networks. If Docker or a reverse proxy replaces the client address, apply the client network restriction at that proxy and allow only the proxy's backend address at Apache. Use HTTPS for normal operation. [Reverse proxy and cookie settings](../CONFIGURATION.md#network-access)
 
-The named volume contains SQLite, the encryption key, preferences, custom files and server-side sessions. Preserve it when replacing the container. A manually provisioned bind directory must be writable by UID 33 in the container. The packaged Apache runs as that user on port 8080 with all Linux capabilities dropped by Compose.
+## Persistent data and removal
+
+The named volume contains SQLite, the encryption key, preferences, custom files and server-side sessions. Preserve it when replacing the container. A manually provisioned bind directory must be writable by UID 33. Compose runs Apache as that user on port 8080 with a read-only container filesystem and all Linux capabilities dropped.
+
+| Action | Command | Effect |
+| --- | --- | --- |
+| Stop | `docker compose stop` | Stops the container and preserves the volume. |
+| Remove the container | `docker compose down` | Removes the container and project network. The named volume is preserved. |
+| Erase the installation | `docker compose down --volumes` | Also permanently removes the project's BeagleTrack volume, including SQLite and the key. |
+
+[Upgrade](UPGRADE.md) · [Backup and restore](BACKUP-RESTORE.md)
 
 ## Build locally
 
-From the extracted [RC01 source archive](https://github.com/beaglestack/BeagleTrack/releases/download/rc01/beagletrack-rc01-source.zip), in the directory containing the Dockerfile and Compose file, run the following. Retrieve the setup code as in the Quick Start.
+From the extracted [v1.0.5 source archive](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5-source.zip), in the directory containing the Dockerfile and Compose file, run the following.
 
 ```sh
-docker build -t beagletrack:rc01 .
-BEAGLETRACK_IMAGE=beagletrack:rc01 docker compose up -d --wait
+docker build -t beagletrack:v1.0.5 .
+BEAGLETRACK_IMAGE=beagletrack:v1.0.5 docker compose up -d --wait
 ```
-
-[Upgrade](UPGRADE.md) · [Backup and restore](BACKUP-RESTORE.md)

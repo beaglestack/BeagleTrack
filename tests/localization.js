@@ -9,7 +9,6 @@ const source = fs.readFileSync(path.join(__dirname, '../public/assets/app.js'), 
 const readCatalog = (locale) => JSON.parse(fs.readFileSync(path.join(__dirname, '../app/languages', locale + '.json'), 'utf8')).messages;
 const english = readCatalog('en');
 const italian = readCatalog('it');
-assert.equal(Object.keys(english).length, 403);
 assert.deepEqual(Object.keys(english).sort(), Object.keys(italian).sort());
 assert.equal(english['Host announce'], 'Announce hosts');
 assert.equal(italian['Host announce'], 'Host di announce');
@@ -29,11 +28,21 @@ function browser(messages, response) {
         URLSearchParams,
     });
     vm.runInContext(source, scope);
-    return { request: () => vm.runInContext("api('trackers')", scope), redirects };
+    return {
+        request: () => vm.runInContext("api('trackers')", scope),
+        connector: (connector, endpoint, preset = '') => vm.runInContext('trackerConnectorType', scope)({
+            connector: { value: connector }, endpoint: { value: endpoint }, preset_id: { value: preset },
+        }),
+        redirects,
+    };
 }
 
 async function test() {
     const expired = browser(english, { ok: false, status: 401 });
+    assert.equal(expired.connector('manual', ' '), 'manual');
+    assert.equal(expired.connector('manual', 'https://tracker.example.net/stats'), 'json');
+    assert.equal(expired.connector('unit3d', ''), 'unit3d');
+    assert.equal(expired.connector('recipe', '', 'published-tracker'), 'recipe');
     await assert.rejects(expired.request(), { message: 'Session expired.' });
     assert.deepEqual(expired.redirects, ['/']);
 

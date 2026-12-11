@@ -25,7 +25,7 @@ Use the target deployment's Compose project name to select its separate volume. 
 
 ## Native PHP
 
-As the PHP worker account, with the same `APP_DATA_DIR` and `APP_CONFIG_FILE` as the application:
+As the PHP worker account, with the same `APP_DATA_DIR` and `APP_CONFIG_FILE` as the application. For an installation created by the Debian script, the application directory is `/opt/beagletrack`.
 
 ```sh
 php /srv/beagletrack/bin/admin.php backup /path/to/protected/backup.sqlite

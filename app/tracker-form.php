@@ -61,11 +61,7 @@
             </fieldset>
             <fieldset>
                 <legend><?= html(tr('Connettore')) ?></legend>
-                <label id="connector-kind"><?= html(tr('Tipo')) ?><select name="connector">
-                    <?php foreach (ConnectorRegistry::definitions() as $key => $definition): ?>
-                        <option value="<?= html($key) ?>" <?= in_array($key, ['catalog-api', 'recipe'], true) ? 'hidden' : '' ?>><?= html(tr($definition['label'])) ?></option>
-                    <?php endforeach; ?>
-                </select></label>
+                <input type="hidden" name="connector" value="manual">
                 <p id="mam-help" hidden><?= str_replace('{cookie}', '<code>mam_id</code>', html(tr('Usa il valore di una sessione API dedicata {cookie} secondo le regole del tracker.'))) ?></p>
                 <input type="hidden" name="api_profile">
                 <label id="catalog-api-username" hidden><?= html(tr('Nome utente del tracker')) ?><input name="api_username" maxlength="100" autocomplete="off"></label>
@@ -79,6 +75,9 @@
                 </div>
                 <div class="form-grid" id="json-settings" hidden>
                     <label class="full"><?= html(tr('Endpoint HTTPS documentato')) ?><input name="endpoint" type="url" maxlength="1024"></label>
+                    <p class="full" id="manual-endpoint-help"><?= html(tr('Lascia vuoto per inserire le statistiche a mano.')) ?></p>
+                </div>
+                <div class="form-grid" id="json-options" hidden>
                     <label><?= html(tr('Autenticazione')) ?><select name="auth"><option value="none"><?= html(tr('Nessuna')) ?></option><option value="bearer">Token Bearer</option><option value="cookie"><?= html(tr('Cookie di sessione')) ?></option></select></label>
                     <label id="cookie-name" hidden><?= html(tr('Nome del cookie')) ?><input name="cookie" maxlength="80"></label>
                     <div class="full mapping-label"><?= html(tr('Percorsi dei campi nella risposta JSON')) ?></div>

@@ -227,14 +227,8 @@ try {
             if (!takeRate($db, 'setup', 8, 900)) {
                 throw new AppError('Troppi tentativi di configurazione. Riprova tra qualche minuto.', 429);
             }
-            $token = $_POST['setup_token'] ?? null;
-            $expected = readInstallationSecret('setup.token');
-            if ($expected === '' || !is_string($token) || !hash_equals($expected, trim($token))) {
-                throw new AppError('Invalid or unavailable setup code.', 403);
-            }
-            prepareEncryptionKey($db);
-            createInitialAdmin($db, $_POST['username'] ?? null, $_POST['email'] ?? '', $_POST['password'] ?? null);
-            @unlink(installationSecretPath('setup.token'));
+            createInitialAdmin($db, $_POST['username'] ?? null, $_POST['password'] ?? null,
+                $_POST['password_confirmation'] ?? null);
             endSession();
             header('Location: ' . appUrl('?setup=complete'), true, 303);
             exit;

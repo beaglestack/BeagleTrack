@@ -4,12 +4,13 @@
 
 | Version | Security support |
 | --- | --- |
-| [RC01](https://github.com/beaglestack/BeagleTrack/releases/tag/rc01) | Current public prerelease. Security reports are accepted for both the Docker and native PHP distributions. |
+| [v1.0.5](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5) | Docker and native PHP. |
+| RC01 | Superseded by v1.0.5. |
 | Earlier development builds | Unsupported. |
 
 ## Deployment
 
-BeagleTrack stores privileged tracker and SeedBox credentials. Keep it behind a private network, VPN or HTTPS reverse proxy. Compose binds to loopback by default. First-run setup requires a code obtained through the local server CLI and a valid CSRF token. Use HTTPS or loopback during setup. Once the administrator exists, the setup code can no longer be used.
+BeagleTrack stores privileged tracker and SeedBox credentials. Keep it behind a private network, VPN or HTTPS reverse proxy. Compose binds to loopback by default. Any visitor admitted by the deployment can create the administrator on an empty instance. Complete setup while access is limited to trusted clients. Setup requires a valid CSRF token and closes after an atomic database write creates the administrator.
 
 Keep SQLite, backups, sessions and the configuration file outside the Apache document root. Treat the encryption key and database backup together as sensitive. Give the web service account access only to the files it needs. Keep Debian security updates current.
 

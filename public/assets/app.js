@@ -410,9 +410,16 @@ let deleting;
 let trackerDialogVersion = 0;
 let testingConnection = false;
 
+function trackerConnectorType(fields) {
+    const type = fields.connector.value;
+    return ['manual', 'json'].includes(type) && !fields.preset_id.value
+        ? (fields.endpoint.value.trim() ? 'json' : 'manual')
+        : type;
+}
+
 function updateConnectorFields() {
     const form = $('#tracker-form');
-    const type = form.elements.connector.value;
+    const type = trackerConnectorType(form.elements);
     const auth = form.elements.auth.value;
     const preset = $('#tracker-preset').selectedOptions[0];
     const compact = !editing && Boolean(preset?.dataset.connector);
@@ -423,7 +430,6 @@ function updateConnectorFields() {
             input.disabled = compact && !['name', 'acronym', 'url'].includes(input.name);
         });
     });
-    $('#connector-kind').hidden = knownConnector;
     $('#credential-label').textContent = type === 'mam' ? 'Cookie mam_id'
         : type === 'json' && auth === 'cookie' ? tr('Valore del cookie') : tr('Token API');
     const definition = type === 'recipe' ? JSON.parse(form.elements.recipe_config.value || '{}') : {};
@@ -438,16 +444,19 @@ function updateConnectorFields() {
     $('#recipe-origin').textContent = definition.recipe?.origin ?? '';
     $('#adopt-preset').hidden = !editing?.preset_id;
     if (recipeAuth?.mode === 'cookie') $('#credential-label').textContent = tr('Cookie di sessione') + ' ' + recipeAuth.name;
-    $('#json-settings').hidden = type !== 'json' || knownConnector;
+    const customEndpoint = !knownConnector && !form.elements.preset_id.value && ['manual', 'json'].includes(type);
+    $('#json-settings').hidden = !customEndpoint && (type !== 'json' || knownConnector);
+    $('#manual-endpoint-help').hidden = !customEndpoint;
+    $('#json-options').hidden = type !== 'json' || knownConnector;
     $('#unit3d-settings').hidden = type !== 'unit3d' || knownConnector;
     $('#test-connection').disabled = type === 'manual' || testingConnection;
     form.elements.origin.required = type === 'unit3d';
     form.elements.origin.disabled = type !== 'unit3d';
     $('#cookie-name').hidden = auth !== 'cookie';
     $('#secret-controls').hidden = type === 'manual' || (type === 'json' && auth === 'none') || recipeAuth?.mode === 'none';
-    form.elements.endpoint.required = type === 'json';
+    form.elements.endpoint.required = type === 'json' && !customEndpoint;
     form.elements.cookie.required = type === 'json' && auth === 'cookie';
-    form.elements.endpoint.disabled = type !== 'json';
+    form.elements.endpoint.disabled = type !== 'json' && !customEndpoint;
     form.elements.cookie.disabled = type !== 'json' || auth !== 'cookie';
 }
 
@@ -492,6 +501,10 @@ function openTracker(id) {
     testingConnection = false;
     $('#connection-result').hidden = true;
     form.reset();
+    form.elements.connector.value = 'manual';
+    form.elements.preset_id.value = '';
+    form.elements.recipe_config.value = '';
+    form.elements.api_profile.value = '';
     $('#tracker-preset-field').hidden = Boolean(editing);
     $('#tracker-editor').hidden = !editing;
     $('#selected-tracker').hidden = true;
@@ -573,6 +586,7 @@ async function openAddTracker(event) {
 
 function readTrackerForm(form) {
     const data = Object.fromEntries(new FormData(form));
+    data.connector = trackerConnectorType(form.elements);
     let config = {};
     if (data.connector === 'json') {
         config.endpoint = data.endpoint;
@@ -1309,7 +1323,7 @@ async function start() {
     $('#adopt-preset').addEventListener('click', adoptPublishedPreset);
     $('#tracker-form').addEventListener('input', () => { $('#connection-result').hidden = true; });
     $('#test-connection').addEventListener('click', testConnection);
-    $('#tracker-form').elements.connector.addEventListener('change', updateConnectorFields);
+    $('#tracker-form').elements.endpoint.addEventListener('input', updateConnectorFields);
     $('#tracker-form').elements.auth.addEventListener('change', updateConnectorFields);
     $('#tracker-form').addEventListener('submit', submitTracker);
     $('#cancel-delete').addEventListener('click', () => $('#delete-dialog').close());

@@ -21,6 +21,8 @@ jobs:
           node --check public/assets/app.js
           node tests/localization.js
           bash -n install.sh
+          bash -n uninstall.sh
+          node --check public/assets/setup.js
           sh -n deploy/docker/start.sh
           curl -fsSL --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.11/actionlint_1.7.11_linux_amd64.tar.gz -o /tmp/actionlint.tgz
           echo '900919a84f2229bac68ca9cd4103ea297abc35e9689ebb842c6e34a3d1b01b0a  /tmp/actionlint.tgz' | sha256sum -c
@@ -44,7 +46,7 @@ jobs:
           docker build --tag beagletrack:ci .
           docker run --rm --entrypoint sh -v "$PWD:/source:ro" -w /source beagletrack:ci \
             -c 'find app bin platform public tests -name "*.php" -print0 | xargs -0 -n1 php -l'
-          python3 tests/distributions.py --image beagletrack:ci --zip dist/beagletrack-rc01.zip
+          python3 tests/distributions.py --image beagletrack:ci --zip dist/beagletrack-v1.0.5.zip
       - name: Scan the Docker image for fixable high and critical vulnerabilities
         run: |
           curl -fsSL --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o /tmp/trivy.tgz

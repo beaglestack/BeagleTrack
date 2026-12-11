@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """Exercise disposable Docker and native Apache installations with synthetic data."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from http.cookiejar import CookieJar
 import json
 import os
 from pathlib import Path
 import secrets
+import re
 import subprocess
 import tempfile
+from threading import Barrier
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode
 import zipfile
 
 
@@ -46,15 +51,13 @@ def wait_http(port, mount="", expected=200):
     raise RuntimeError(f"Healthcheck did not return HTTP {expected}")
 
 
-def run_http_suite(name, app, mount, password):
+def run_http_suite(name, mount, password):
     docker("exec", "-i", name, "sh", "-c", "cat > /tmp/beagle-http.php", data=(ROOT / "tests/http.php").read_bytes())
-    token = output("exec", name, "php", app + "/bin/setup.php", "token")
     result = output(
         "exec", "-i", name, "php", "/tmp/beagle-http.php", "http://127.0.0.1:8080" + mount,
-        "release-fixture", "--setup", data=(password + "\n" + token + "\n").encode(),
+        "release-fixture", "--setup", data=(password + "\n").encode(),
     )
     print(result)
-    assert docker("exec", name, "php", app + "/bin/setup.php", "token", check=False).returncode != 0
 
 
 def runtime_state(name):
@@ -81,7 +84,7 @@ def docker_smoke(image, platform):
         docker(*compose, "up", "-d", "--pull", "never", env=env)
         port = output(*compose, "port", "beagletrack", "8080", env=env).rsplit(":", 1)[1]
         wait_http(port)
-        run_http_suite(name, APP, "", secrets.token_hex(16))
+        run_http_suite(name, "", secrets.token_hex(16))
         docker("exec", name, "php", "-r", f"""
             require '{APP}/app/bootstrap.php';
             saveSeedbox(database(), ['origin'=>'http://192.168.150.10:9091','client'=>'transmission',
@@ -132,6 +135,48 @@ def docker_smoke(image, platform):
         docker("volume", "rm", restored_volume, check=False)
 
 
+def setup_race(image, platform):
+    name = "beagle-race-" + secrets.token_hex(5)
+    volume = name + "-data"
+    try:
+        docker("run", "-d", "--platform", platform, "--name", name,
+               "-p", "127.0.0.1::8080", "-v", f"{volume}:{DATA}", image)
+        port = output("port", name, "8080/tcp").rsplit(":", 1)[1]
+        wait_http(port)
+        url = f"http://127.0.0.1:{port}/"
+        barrier = Barrier(2, timeout=15)
+
+        class NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *args, **kwargs):
+                return None
+
+        def claim(username):
+            browser = urllib.request.build_opener(
+                urllib.request.HTTPCookieProcessor(CookieJar()), NoRedirect())
+            with browser.open(url, timeout=10) as response:
+                token = re.search(rb'name="csrf-token" content="([a-f0-9]{64})"', response.read())[1].decode()
+            password = secrets.token_hex(16)
+            form = urlencode(dict(action="setup", csrf=token, username=username,
+                                  password=password, password_confirmation=password))
+            barrier.wait()
+            try:
+                with browser.open(url, data=form.encode(), timeout=12) as response:
+                    return response.status
+            except urllib.error.HTTPError as error:
+                return error.code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            assert sorted(pool.map(claim, ("race-first", "race-second"))) == [303, 409]
+        assert output("exec", name, "php", "-r",
+                      'require "app/bootstrap.php"; echo database()->query("SELECT count(*) FROM admins")->fetchColumn();') == "1"
+        with urllib.request.urlopen(url, timeout=5) as response:
+            assert b'id="setup-form"' not in response.read()
+        print("Two concurrent browser setup requests created exactly one administrator.")
+    finally:
+        docker("rm", "-f", name, check=False)
+        docker("volume", "rm", volume, check=False)
+
+
 def native_smoke(package, image, platform):
     with tempfile.TemporaryDirectory(prefix="beagle-native-") as raw:
         work = Path(raw)
@@ -162,9 +207,9 @@ def native_smoke(package, image, platform):
                        "-v", volume + ":" + DATA, image)
                 port = output("port", name, "8080/tcp").rsplit(":", 1)[1]
                 wait_http(port, mount)
-                run_http_suite(name, app, mount, secrets.token_hex(16))
+                run_http_suite(name, mount, secrets.token_hex(16))
                 prefix = f"http://127.0.0.1:{port}{mount}/"
-                for path in ("beagletrack.sqlite", "secrets/encryption.key", ".git/config", "bin/setup.php"):
+                for path in ("beagletrack.sqlite", "secrets/encryption.key", ".git/config", "bin/admin.php"):
                     try:
                         urllib.request.urlopen(prefix + path, timeout=3).close()
                     except urllib.error.HTTPError as error:
@@ -207,7 +252,7 @@ def native_smoke(package, image, platform):
             try:
                 urllib.request.urlopen(f"http://127.0.0.1:{port}/tracker/", timeout=3).close()
             except urllib.error.HTTPError as error:
-                assert error.code == 503 and b'name="setup_token"' not in error.read()
+                assert error.code == 503 and b'id="setup-form"' not in error.read()
             else:
                 raise AssertionError("Setup was offered with public storage")
             print("Native ZIP rejects writable storage inside the effective document root.")
@@ -223,6 +268,7 @@ if __name__ == "__main__":
     options = parser.parse_args()
     try:
         docker_smoke(options.image, options.platform)
+        setup_race(options.image, options.platform)
         if options.zip:
             native_smoke(options.zip, options.image, options.platform)
     except subprocess.CalledProcessError as error:

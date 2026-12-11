@@ -55,16 +55,16 @@ function csrf(string $html): string
 expect(json_decode($health, true)['ok'] === true, 'Healthcheck');
 $setupHeaders = '';
 if (($argv[3] ?? '') === '--setup') {
-    $code = trim(fgets(STDIN) ?: '');
-    expect(strlen($code) === 64, 'Codice di configurazione fornito al test');
     [$setupHeaders, $page] = http('/', 200);
-    expect(str_contains($page, 'value="setup"') && str_contains($page, 'name="email"') && str_contains($page, '<html lang="en"')
-        && stripos($setupHeaders, 'Set-Cookie: beagletrack_setup=') !== false, 'Modulo e sessione di prima configurazione');
-    $setup = ['action' => 'setup', 'csrf' => csrf($page), 'username' => $user, 'email' => 'admin@example.test',
-        'password' => $password, 'setup_token'=>$code];
+    expect(str_contains($page, 'value="setup"') && str_contains($page, 'name="password_confirmation"')
+        && !str_contains($page, 'name="email"') && !str_contains($page, 'name="setup_token"') && str_contains($page, '<html lang="en"')
+        && preg_match('/^Set-Cookie: beagletrack(?:_[a-z0-9]{8,24})?_setup=/mi', $setupHeaders) === 1,
+        'Modulo e sessione di prima configurazione');
+    $setup = ['action' => 'setup', 'csrf' => csrf($page), 'username' => $user,
+        'password' => $password, 'password_confirmation' => $password];
     http('/', 403, http_build_query(['csrf' => 'invalid'] + $setup));
-    http('/', 403, http_build_query(['setup_token'=>'invalid'] + $setup));
-    http('/', 422, http_build_query(['email' => 'invalid'] + $setup));
+    [, $mismatch] = http('/', 422, http_build_query(['password_confirmation' => 'different'] + $setup));
+    expect(str_contains($mismatch, 'Passwords do not match.'), 'Conferma password non corrispondente respinta');
     http('/', 303, http_build_query($setup));
     [, $page] = http('/', 200);
     expect(!str_contains($page, 'value="setup"'), 'Registrazione disattivata dopo il primo amministratore');

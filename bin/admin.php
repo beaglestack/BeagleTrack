@@ -3,13 +3,13 @@ declare(strict_types=1);
 
 require __DIR__ . '/../app/bootstrap.php';
 
-function readPassword(): string
+function readPassword(string $prompt): string
 {
     $interactive = stream_isatty(STDIN) && PHP_OS_FAMILY !== 'Windows';
     if (!$interactive) {
         return rtrim(fgets(STDIN, 1026) ?: '', "\r\n");
     }
-    fwrite(STDERR, 'Administrator password (at least 8 characters): ');
+    fwrite(STDERR, $prompt);
     system('stty -echo', $status);
     if ($status !== 0) {
         throw new RuntimeException('Could not disable terminal echo.');
@@ -26,12 +26,15 @@ try {
     umask(0077);
     $mode = $argv[1] ?? '';
     if ($mode === 'init') {
+        if ($argc !== 3) {
+            throw new AppError('Usage: php bin/admin.php init <username>');
+        }
         $db = database();
         if (adminExists($db)) {
             throw new AppError('L’amministratore è già configurato.', 409);
         }
-        prepareEncryptionKey($db);
-        createInitialAdmin($db, $argv[2] ?? '', $argv[3] ?? null, readPassword());
+        $password = readPassword('Administrator password (at least 8 characters): ');
+        createInitialAdmin($db, $argv[2], $password, readPassword('Confirm administrator password: '));
         fwrite(STDOUT, "Administrator configured.\n");
         exit;
     }
@@ -77,7 +80,7 @@ try {
         }
         exit;
     }
-    throw new RuntimeException('Usage: php bin/admin.php init <username> [email] | backup <file> | restore < backup.sqlite');
+    throw new RuntimeException('Usage: php bin/admin.php init <username> | backup <file> | restore < backup.sqlite');
 } catch (Throwable $exception) {
     fwrite(STDERR, localizeErrorMessage($exception->getMessage()) . PHP_EOL);
     exit(1);

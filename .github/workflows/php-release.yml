@@ -1,9 +1,9 @@
-name: Attach RC01 packages and corresponding source
+name: Attach v1.0.5 packages and corresponding source
 on:
   workflow_dispatch:
     inputs:
       approve:
-        description: Confirm attachment to the reviewed RC01 draft.
+        description: Confirm attachment to the reviewed v1.0.5 draft.
         type: boolean
         required: true
         default: false
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   attach:
-    if: github.ref == 'refs/tags/rc01' && inputs.approve
+    if: github.ref == 'refs/tags/v1.0.5' && inputs.approve
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: release
@@ -33,5 +33,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          test "$(gh release view rc01 --json isDraft --jq '.isDraft')" = true
-          gh release upload rc01 dist/*.zip dist/*.zip.sha256
+          test "$(gh release view v1.0.5 --json isDraft --jq '.isDraft')" = true
+          gh release upload v1.0.5 dist/*.zip dist/*.zip.sha256

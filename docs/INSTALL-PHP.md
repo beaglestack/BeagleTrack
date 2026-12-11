@@ -1,19 +1,19 @@
 # Install on a PHP web server
 
-The source requires PHP **8.3 or newer** with a currently supported security patch level, libcurl **7.85 or newer**, cURL, PDO SQLite, SQLite3, Sodium, sessions, JSON, Filter, and Argon2id password hashing. The RC01 distribution tests use Apache with PHP 8.4.28 and SQLite. Node.js and Composer are unnecessary on the destination server.
+The source requires PHP **8.3 or newer** with a currently supported security patch level, libcurl **7.85 or newer**, cURL, PDO SQLite, SQLite3, Sodium, sessions, JSON, Filter, and Argon2id password hashing. The Debian distribution uses Apache, PHP 8.4 and SQLite. Node.js and Composer are unnecessary on the destination server.
 
-Download the [native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/rc01/beagletrack-rc01.zip) and its [SHA-256 checksum](https://github.com/beaglestack/BeagleTrack/releases/download/rc01/beagletrack-rc01.zip.sha256). To download and verify them on Linux, run these commands from a directory outside the web document root.
+Download the [native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip) and its [SHA-256 checksum](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip.sha256). To download and verify them on Linux, run these commands from a directory outside the web document root.
 
 ```sh
-curl -fLO https://github.com/beaglestack/BeagleTrack/releases/download/rc01/beagletrack-rc01.zip
-curl -fLO https://github.com/beaglestack/BeagleTrack/releases/download/rc01/beagletrack-rc01.zip.sha256
-sha256sum -c beagletrack-rc01.zip.sha256 && unzip beagletrack-rc01.zip
+curl -fLO https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip
+curl -fLO https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip.sha256
+sha256sum -c beagletrack-v1.0.5.zip.sha256 && unzip beagletrack-v1.0.5.zip
 ```
 
 1. Use the extracted `beagletrack/` directory as your application directory.
 2. Create a separate private writable data directory. On Linux, grant only the PHP worker account access, for example `install -d -m 0700 -o www-data -g www-data /var/lib/beagletrack`. If this path is unsuitable, set `APP_DATA_DIR` to the absolute path through the Web server or PHP-FPM environment and provide the same value to CLI commands.
 3. Expose only the package's `public/` directory, either as the domain document root or under an alias such as `/tracker/`. Setup refuses storage or application source within the effective document root. On shared hosting, confirm the provider can map only `public/` and provide an out-of-tree writable directory with the necessary PHP modules.
-4. As the PHP worker user, run `php /path/to/beagletrack/bin/setup.php token` with the same storage and optional config environment as PHP. Use the output in the first-run form over HTTPS or loopback. Assign an administrator username, email and password. Sign in after the wizard completes.
+4. Restrict access to trusted clients through your web server or reverse proxy. Open the first-run form and enter a username and matching passwords. The first admitted visitor who completes the form becomes the administrator. Sign in after the wizard closes.
 5. Confirm `?api=health` returns `{"ok":true}`. Direct HTTP requests for SQLite, secrets and files under `app/` or `bin/` must return 403 or 404.
 
 Keep PHP `display_errors=Off` and enable private error logging. Set `APP_COOKIE_SECURE=1` when an HTTPS reverse proxy terminates TLS. See [configuration](../CONFIGURATION.md) for private INI settings.

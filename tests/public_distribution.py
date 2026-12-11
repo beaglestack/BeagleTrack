@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -81,6 +82,42 @@ class PublicDistributionTest(unittest.TestCase):
         for name in ("beagletrack-v1.2.3-connectors.zip", "renamed-download.zip", "beagletrack-v1.2.3.zip.sha256.bak"):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "unexpected attachment"):
                 check_release_assets("v1.2.3", [name])
+
+    def test_multi_platform_oci_archive_checks_every_manifest(self):
+        blobs = {}
+
+        def descriptor(media, payload):
+            if not isinstance(payload, bytes):
+                payload = json.dumps(payload).encode()
+            digest = hashlib.sha256(payload).hexdigest()
+            blobs["blobs/sha256/" + digest] = payload
+            return {"mediaType": "application/vnd.oci." + media, "digest": "sha256:" + digest}
+
+        def manifest(path, body):
+            output = io.BytesIO()
+            with tarfile.open(fileobj=output, mode="w:gz") as archive:
+                member = tarfile.TarInfo(path)
+                member.size = len(body)
+                archive.addfile(member, io.BytesIO(body))
+            return descriptor("image.manifest.v1+json",
+                              {"layers": [descriptor("image.layer.v1.tar+gzip", output.getvalue())]})
+
+        clean = manifest("app/connectors/RecipeConnector.php", b"<?php class RecipeConnector {}")
+        blocked = manifest("app/payload.dat", b'{"version":2,"id":"example","name":"Example","connector":"json","url":"https://example.test"}')
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "oci.tar"
+            for manifests in ([clean], [clean, blocked]):
+                root = {"manifests": [descriptor("image.index.v1+json", {"manifests": manifests})]}
+                with tarfile.open(path, "w") as archive:
+                    for name, body in {"index.json": json.dumps(root).encode(), **blobs}.items():
+                        member = tarfile.TarInfo(name)
+                        member.size = len(body)
+                        archive.addfile(member, io.BytesIO(body))
+                if blocked in manifests:
+                    with self.assertRaisesRegex(ValueError, "Catalog-only files"):
+                        check_image(path)
+                else:
+                    check_image(path)
 
 
 if __name__ == "__main__":

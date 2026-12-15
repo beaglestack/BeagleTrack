@@ -74,7 +74,7 @@ jobs:
           docker run -d --name beagletrack-native-fixture --privileged --cgroupns=host \
             --tmpfs /run --tmpfs /run/lock -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
             -v /tmp/native-release:/packages:ro -v "$PWD/tests:/tests:ro" beagletrack-native-fixture:ci
-          for attempt in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             docker exec beagletrack-native-fixture systemctl is-active --quiet multi-user.target && break
             sleep 1
           done

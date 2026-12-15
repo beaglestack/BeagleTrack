@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {
     "README.md", "LICENSE", "CHANGELOG.md", "SECURITY.md", "CONFIGURATION.md",
     "INSTALL.md", "THIRD_PARTY_NOTICES.md", "CONTRIBUTING.md", "install.sh", "uninstall.sh",
+    "RECIPE_V4_SPECIFICATION.md", "BCL_INTEGRATION_GUIDE.md", "BEAGLETRACK_1.5_RELEASE_REPORT.md",
 }
 PRODUCTION = {
     "app": {".php", ".sql", ".json"},

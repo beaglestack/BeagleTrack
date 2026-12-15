@@ -104,8 +104,9 @@ function executeRecipeV4(
                 $value=bclExtract($rule,$record,$variables)['value'];
                 if ($value===null) continue;
                 if (!is_scalar($value) || strlen((string)$value)>4096) throw recipeV4Failure('Variabile di risposta non valida.',$id);
-                $variables[$key]=$derived[$key]=$value;
-                if (is_string($value) && strlen($value)>=4) $secrets->add($value);
+                $variables[$key]=$value;
+                if ($login) $derived[$key]=$value;
+                if (($login || labSensitive($key)) && is_string($value) && strlen($value)>=4) $secrets->add($value);
             }
             foreach (['failure','success'] as $kind) {
                 if (!isset($step[$kind])) continue;
@@ -131,7 +132,8 @@ function executeRecipeV4(
             $rule=$extractions[$extract];
             $input=$memo[$extract] ??= bclExtract($rule,$records[$rule['source'] ?? ''] ?? null,$variables);
             $stage='Normalizzazione';
-            $value=bclNormalize($input['value'],$pipelines[$normalize]['operations'] ?? [])['value'];
+            $raw=$input['value'];
+            $value=$secrets->data($raw)===$raw ? bclNormalize($raw,$pipelines[$normalize]['operations'] ?? [])['value'] : null;
             // Mapping never publishes credentials, cookie values, or extracted authentication variables.
             if ($secrets->data($value)!==$value) $value=null;
             $stage='Mapping';

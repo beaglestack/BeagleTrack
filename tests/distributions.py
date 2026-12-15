@@ -177,7 +177,7 @@ def setup_race(image, platform):
         docker("volume", "rm", volume, check=False)
 
 
-def migrate_rc01(image, previous_image, platform):
+def migrate_previous(image, previous_image, platform, legacy_email=False):
     name = "beagle-migration-" + secrets.token_hex(5)
     volume = name + "-data"
     password = secrets.token_hex(16)
@@ -185,8 +185,11 @@ def migrate_rc01(image, previous_image, platform):
     secret = secrets.token_hex(16)
     try:
         legacy = ("run", "--rm", "-i", "--platform", platform, "-v", f"{volume}:{DATA}", previous_image)
-        docker(*legacy, "php", "bin/admin.php", "init", "legacy-fixture", fixture_email,
-               data=(password + "\n").encode())
+        init = ("php", "bin/admin.php", "init", "legacy-fixture")
+        if legacy_email:
+            docker(*legacy, *init, fixture_email, data=(password + "\n").encode())
+        else:
+            docker(*legacy, *init, data=(password + "\n" + password + "\n").encode())
         docker(*legacy, "php", "-r", """
             require 'app/bootstrap.php';
             saveSeedbox(database(), ['origin'=>'http://192.168.150.10:9091','client'=>'transmission',
@@ -202,13 +205,13 @@ def migrate_rc01(image, previous_image, platform):
             $db = database();
             $admin = $db->query('SELECT * FROM admins')->fetch(PDO::FETCH_ASSOC);
             $secret = $db->query('SELECT secret FROM seedbox')->fetchColumn();
-            echo $admin['email'] === $email && password_verify($password, $admin['password_hash'])
+            echo ($email === '' || ($admin['email'] ?? null) === $email) && password_verify($password, $admin['password_hash'])
                 && decryptSecret($secret) === $expected ? 'ok' : 'error';
-        """, data="\n".join((password, fixture_email, secret)).encode())
+        """, data="\n".join((password, fixture_email if legacy_email else "", secret)).encode())
         assert result == "ok"
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as response:
             assert b'id="setup-form"' not in response.read()
-        print("RC01 volume retained its administrator, legacy email and encrypted SeedBox credential.")
+        print(f"{previous_image} volume retained its administrator and encrypted SeedBox credential.")
     finally:
         docker("rm", "-f", name, check=False)
         docker("volume", "rm", volume, check=False)
@@ -303,12 +306,15 @@ if __name__ == "__main__":
     parser.add_argument("--zip", type=Path)
     parser.add_argument("--platform", default="linux/amd64")
     parser.add_argument("--rc01-image")
+    parser.add_argument("--previous-image")
     options = parser.parse_args()
     try:
         docker_smoke(options.image, options.platform)
         setup_race(options.image, options.platform)
         if options.rc01_image:
-            migrate_rc01(options.image, options.rc01_image, options.platform)
+            migrate_previous(options.image, options.rc01_image, options.platform, legacy_email=True)
+        if options.previous_image:
+            migrate_previous(options.image, options.previous_image, options.platform)
         if options.zip:
             native_smoke(options.zip, options.image, options.platform)
     except subprocess.CalledProcessError as error:

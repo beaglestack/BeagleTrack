@@ -16,7 +16,8 @@
                         <option value="<?= html($entry['id']) ?>" data-name="<?= html($entry['name']) ?>"
                             data-connector="<?= html($entry['connector']) ?>" data-acronym="<?= html($entry['acronym']) ?>"
                             data-url="<?= html($entry['url']) ?>" data-managed="<?= $entry['managed'] ? '1' : '0' ?>"
-                            data-config="<?= html(json_encode($entry['config'], JSON_THROW_ON_ERROR)) ?>"><?= html($entry['name']) ?></option>
+                            data-config="<?= html(json_encode($entry['config'], JSON_THROW_ON_ERROR)) ?>"
+                            data-credential-usage="<?= html(json_encode($entry['credential_usage'], JSON_THROW_ON_ERROR)) ?>"><?= html($entry['name']) ?></option>
                     <?php endforeach; ?>
                 </select>
                 <button class="button" type="button" id="refresh-tracker-catalog"><?= html(tr('Aggiorna catalogo')) ?></button>

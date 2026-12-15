@@ -1,6 +1,6 @@
 # BCL integration guide
 
-Export the portable Recipe from BCL 2. In BeagleTrack open **Add Tracker**, choose **Import Recipe JSON** and select that file. Review the tracker origin and requested credentials, then use **Test connection**. Save the tracker after checking the result. Enter a temporary 2FA value for the test or use **Sync with entered credentials** in the saved tracker's edit dialog.
+Export the portable Recipe from BCL 2. In BeagleTrack open **Add Tracker**, choose **Import Recipe JSON** and select that file. Review the tracker origin and requested credentials, then use **Test connection**. Save the tracker after checking the result. A persistent alternative 2FA token is encrypted and reused by normal synchronization. Enter a one-time TOTP for the test or use **Sync with entered credentials** in the saved tracker's edit dialog. If your tracker was saved before the alternative-token support, enter and save the token once.
 
 A deployment can provide a Recipe through the official catalog instead. The picker builds the credential form from `authentication.credentials`. Normalized statistics flow into the existing account history from the same synchronization path used by legacy connectors. See the [schema](RECIPE_V4_SPECIFICATION.md) and [fixture](tests/recipe-v4.php).
 

@@ -136,7 +136,8 @@ try {
                 $config=$entry[5] ?? $legacy;
                 if (isset($entry[5])) $type='recipe';
                 jsonResponse(['id'=>$presetId,'name'=>$name,'connector'=>$type,'acronym'=>$acronym,
-                    'url'=>$url,'config'=>(object)$config,'managed'=>false]);
+                    'url'=>$url,'config'=>(object)$config,'managed'=>false,
+                    'credential_usage'=>(object) recipeConnectorCredentialUsage($config)]);
             case ['GET', 'tracker-icon']:
                 [$mime, $body] = trackerIcon($db, $_GET['name'] ?? null);
                 header('Content-Type: ' . $mime);

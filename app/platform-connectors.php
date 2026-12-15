@@ -98,7 +98,8 @@ function catalogOptions(PDO $db, bool $preferRecipes = true): array
             $config = $recipe;
         }
         $options[] = ['id'=>$id, 'name'=>$name, 'connector'=>$type, 'acronym'=>$acronym, 'url'=>$url,
-            'config'=>(object) $config, 'managed'=>isset($managed[$id]), 'icon'=>$icon];
+            'config'=>(object) $config, 'managed'=>isset($managed[$id]), 'icon'=>$icon,
+            'credential_usage'=>(object) recipeConnectorCredentialUsage($config)];
     }
     return $options;
 }

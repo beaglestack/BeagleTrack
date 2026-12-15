@@ -84,7 +84,11 @@ $id=$public['id'];
 $stored=record($db,$id);
 v4check(!str_contains($stored['secret'],'fixture-password')
     && !isset(decodeRecipeV4Credentials(decryptSecret($stored['secret']))['totp'])
+    && $public['credential_usage']->totp==='temporary'
     && !str_contains(json_encode(exportData($db),JSON_THROW_ON_ERROR),'fixture-password'),'credential map cifrata, OTP effimero, export privo di segreti');
+$typedTotp=$definition;
+$typedTotp['authentication']['credentials'][2]['type']='TOTP';
+v4check(recipeV4CredentialUsage($typedTotp)['totp']==='temporary','tipo TOTP esplicito temporaneo');
 $html='<main id="account">';
 foreach ($stats as $field=>$value) $html.='<span id="'.$field.'">'.$value.'</span>';
 $html.='</main>';
@@ -124,6 +128,31 @@ query($db,'UPDATE trackers SET next_sync=0 WHERE id=?',[$id]);
 $expired=synchronize($db,$id,static fn()=>array_replace(v4response('signed out'),['status'=>401]));
 v4check($expired['sync_status']==='error' && $expired['uploaded']===8500000000
     && loadRecipeV4Session($db,$id,$config)===null,'sessione scaduta rimossa senza perdere statistiche');
+
+$alternate=$definition;
+$alternate['identity']['id']='fixture-alt';
+$alternate['identity']['name']='Fixture alternate token';
+$alternate['authentication']['steps'][2]['body']=['alt2FAToken'=>'{totp}'];
+$alternateConfig=['recipe_v4'=>$alternate];
+v4check(recipeV4CredentialUsage($alternate)['totp']==='persistent-2fa','token alternativo BCL riconosciuto anche con ID legacy');
+$alternateTracker=saveTracker($db,['name'=>$alternate['identity']['name'],'url'=>$origin,'connector'=>'recipe',
+    'connector_config'=>$alternateConfig,
+    'credentials'=>['username'=>'fixture-user','password'=>'fixture-password','totp'=>'synthetic-alternate-credential']],null);
+$alternateId=$alternateTracker['id'];
+$encrypted=record($db,$alternateId)['secret'];
+v4check($alternateTracker['credential_usage']->totp==='persistent-2fa'
+    && !str_contains($encrypted,'synthetic-alternate-credential')
+    && decodeRecipeV4Credentials(decryptSecret($encrypted))['totp']==='synthetic-alternate-credential'
+    && !str_contains(json_encode(exportData($db),JSON_THROW_ON_ERROR),'synthetic-alternate-credential'),
+    'token alternativo cifrato nel database ed escluso dall’export');
+$alternateTransport=static function (array $request,bool $anonymous,array $cookies) use ($transport,$html,$jar): array {
+    if (parse_url($request[0],PHP_URL_PATH)!=='/otp') return $transport($request,$anonymous,$cookies);
+    parse_str($request[2],$body);
+    v4check($body===['challenge'=>'local-challenge','alt2FAToken'=>'synthetic-alternate-credential'],'sincronizzazione usa il token alternativo salvato');
+    return v4response($html,'/otp',$jar);
+};
+$alternateTracker=synchronize($db,$alternateId,$alternateTransport,onlyDue:true);
+v4check($alternateTracker['sync_status']==='ok' && $alternateTracker['ratio']===4.25,'sincronizzazione automatica senza reinserire il token');
 $bad=$definition;
 $bad['authentication']['steps'][1]['body']['password']='fixture literal prohibited';
 try { validateRecipeV4($bad); throw new LogicException('Expected validation failure'); } catch (AppError) {}

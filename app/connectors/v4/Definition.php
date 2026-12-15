@@ -234,6 +234,43 @@ function recipeV4CredentialFields(array $definition): array
     return $definition['authentication']['credentials'] ?? [];
 }
 
+function recipeV4CredentialUsage(array $definition): array
+{
+    $auth = $definition['authentication'] ?? [];
+    $requests = [...($auth['steps'] ?? []), $auth['verify'] ?? [], ...($definition['retrieval'] ?? [])];
+    $usage = [];
+    foreach (recipeV4CredentialFields($definition) as $field) {
+        $id = $field['id'];
+        $type = strtolower(trim($field['type'] ?? ''));
+        $legacyOtpId = in_array($id, ['totp', 'otp', 'otpkey'], true);
+        $persistentSecondFactor = $type === 'persistent 2fa token';
+        if ($type === 'alternative 2fa token') {
+            $alternative = $oneTime = false;
+            foreach ($requests as $request) {
+                foreach (['body', 'query', 'headers'] as $section) {
+                    if (!is_array($request[$section] ?? null)) continue;
+                    foreach ($request[$section] as $name => $template) {
+                        if ($template !== '{' . $id . '}') continue;
+                        $parameter = preg_replace('/[^a-z0-9]/', '', strtolower((string) $name));
+                        $alternative = $alternative || in_array($parameter, ['alt2fatoken', 'alternative2fatoken'], true);
+                        $oneTime = $oneTime || in_array($parameter, ['code', 'otp', 'otpkey', 'otpcode', 'totp', 'totpcode', '2facode'], true);
+                    }
+                }
+            }
+            // Older BCL migrations used this type for ordinary {totp} fields too.
+            $persistentSecondFactor = !$oneTime && (!$legacyOtpId || $alternative);
+        }
+        $usage[$id] = $persistentSecondFactor ? 'persistent-2fa'
+            : ($legacyOtpId || preg_match('/2fa|totp|one.time|otp/i', $type) ? 'temporary' : 'persistent');
+    }
+    return $usage;
+}
+
+function recipeConnectorCredentialUsage(array $config): array
+{
+    return isRecipeV4($config) ? recipeV4CredentialUsage($config['recipe_v4']) : [];
+}
+
 function decodeRecipeV4Credentials(?string $secret): array
 {
     return $secret === null ? [] : json_decode($secret,true,8,JSON_THROW_ON_ERROR);
@@ -256,11 +293,10 @@ function recipeV4Submitted(array $definition, array $input, array $existing, boo
     } catch (ModuleError $error) {
         throw new AppError('Recipe v4 · '.$error->getMessage());
     }
-    foreach (recipeV4CredentialFields($definition) as $field) {
-        if (preg_match('/2fa|totp|one.time|otp/i',$field['type'] ?? '') || in_array($field['id'],['totp','otp','otpkey'],true)) {
-            // One-time codes are only accepted for the current foreground request.
-            if (!$require) unset($existing[$field['id']]);
-        }
+    if (!$require) {
+        // One-time codes are only accepted for the current foreground request.
+        $existing = array_diff_key($existing, array_filter(recipeV4CredentialUsage($definition),
+            static fn(string $usage): bool => $usage === 'temporary'));
     }
     return $existing;
 }

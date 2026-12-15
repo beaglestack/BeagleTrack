@@ -99,6 +99,10 @@ function publicTracker(array $row): array
 {
     $row['has_secret'] = $row['secret'] !== null;
     $row['account_details'] = json_decode($row['account_details'], false, 16, JSON_THROW_ON_ERROR);
+    if ($row['connector'] === 'recipe') {
+        $config = json_decode($row['connector_config'], true, RECIPE_V4_DEPTH, JSON_THROW_ON_ERROR);
+        $row['credential_usage'] = (object) recipeConnectorCredentialUsage($config);
+    }
     $row['connector_config'] = json_decode($row['connector_config'], false, RECIPE_V4_DEPTH, JSON_THROW_ON_ERROR);
     unset($row['secret'], $row['next_sync']);
     return $row;

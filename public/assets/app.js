@@ -410,9 +410,10 @@ let deleting;
 let trackerDialogVersion = 0;
 let testingConnection = false;
 let renderedCredentialSpec = null;
+let recipeCredentialUsage = {};
 
 function renderRecipeCredentials(container, fields, hasSaved) {
-    const shape = JSON.stringify([fields, hasSaved]);
+    const shape = JSON.stringify([fields, hasSaved, recipeCredentialUsage]);
     if (renderedCredentialSpec === shape) return;
     renderedCredentialSpec = shape;
     container.hidden = fields.length === 0;
@@ -421,14 +422,17 @@ function renderRecipeCredentials(container, fields, hasSaved) {
         const title = document.createElement('span');
         title.textContent = field.name || field.id;
         const input = document.createElement('input');
-        input.type = field.sensitive === false && field.visible !== false ? 'text' : 'password';
+        const usage = recipeCredentialUsage[field.id];
+        const otp = usage === 'temporary';
+        const alternativeToken = usage === 'persistent-2fa';
+        input.type = !otp && !alternativeToken && field.sensitive === false && field.visible !== false ? 'text' : 'password';
         input.autocomplete = 'off';
         input.spellcheck = false;
         input.maxLength = 4096;
         input.dataset.credentialId = field.id;
-        const otp = /2fa|totp|one.time|otp/i.test(field.type || '') || ['totp', 'otp', 'otpkey'].includes(field.id);
         input.required = Boolean(field.required) && !hasSaved && !otp;
         if (otp) input.placeholder = tr('Codice monouso per questa operazione');
+        if (alternativeToken) input.placeholder = tr('Token alternativo salvato in forma cifrata');
         if (field.type) input.title = field.type;
         label.append(title, input);
         return label;
@@ -500,6 +504,7 @@ function applyTrackerPreset(event) {
 
 function selectTrackerDefinition(preset, id, label) {
     const config = JSON.parse(preset.config ?? '{}');
+    recipeCredentialUsage = JSON.parse(preset.credentialUsage ?? '{}');
     const fields = $('#tracker-form').elements;
     fields.name.value = preset.name ?? '';
     fields.acronym.value = preset.acronym ?? '';
@@ -532,6 +537,7 @@ function selectTrackerDefinition(preset, id, label) {
 function openTracker(id) {
     const form = $('#tracker-form');
     editing = trackers.find((tracker) => tracker.id === id);
+    recipeCredentialUsage = editing?.credential_usage ?? {};
     trackerDialogVersion += 1;
     testingConnection = false;
     $('#connection-result').hidden = true;
@@ -584,6 +590,7 @@ async function adoptPublishedPreset() {
         fields.connector.value = 'recipe';
         fields.url.value = preset.url;
         fields.recipe_config.value = JSON.stringify(preset.config);
+        recipeCredentialUsage = preset.credential_usage ?? {};
         fields.credential.value = '';
         renderedCredentialSpec = null;
         updateConnectorFields();
@@ -605,6 +612,7 @@ function populateTrackerCatalog(presets) {
         const option = new Option(preset.name, preset.id);
         for (const key of ['name', 'connector', 'acronym', 'url']) option.dataset[key] = preset[key];
         option.dataset.config = JSON.stringify(preset.config);
+        option.dataset.credentialUsage = JSON.stringify(preset.credential_usage ?? {});
         option.dataset.managed = preset.managed ? '1' : '0';
         select.add(option);
     }
@@ -687,7 +695,8 @@ async function importRecipeFile(event) {
     if (!file) return;
     if (file.size > 65536) throw new Error(tr('Il file Recipe supera 64 KiB.'));
     const preset = await api('decode-tracker-preset', {data:JSON.parse(await file.text())});
-    selectTrackerDefinition({...preset,config:JSON.stringify(preset.config),managed:'0'},preset.id,preset.name);
+    selectTrackerDefinition({...preset,config:JSON.stringify(preset.config),managed:'0',
+        credentialUsage:JSON.stringify(preset.credential_usage ?? {})},preset.id,preset.name);
 }
 
 async function syncWithEnteredCredentials() {

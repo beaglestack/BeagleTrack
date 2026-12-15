@@ -13,6 +13,8 @@ BeagleTrack accepts the portable JSON exported by BCL 2. Use a single root objec
 
 Credentials are entered separately in the app. A full string such as `{api_token}` refers to a credential or a value from a preceding response. A placeholder occupying one path segment is additionally constrained to a safe identifier. Hidden values and response variables stay within the execution or its verified session.
 
+The `Persistent 2FA Token` credential type explicitly requests encrypted storage. The existing `Alternative 2FA Token` type also persists when its ID is distinct from the legacy TOTP IDs or it binds to an explicit alternative-token parameter such as `alt2FAToken`. A one-time-code binding such as `otpkey` retains temporary handling. Older BCL exports can use `totp` for either credential, so a legacy ID and an ambiguous binding preserve one-time semantics. TOTP values are used only for the current foreground request. None of the credential values are included in connection definitions or BeagleTrack data exports.
+
 ## Requests and verification
 
 `retrieval` accepts up to 12 requests. IDs are unique across authentication, verification and retrieval. Each request accepts:

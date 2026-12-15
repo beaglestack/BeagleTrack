@@ -23,6 +23,6 @@ This report covers the 1.5.0 candidate on [feature/stable-1.5](https://github.co
 
 ## Publication gates
 
-Check the final CI result for amd64, emulated arm64, native installer, image vulnerability scan and the corresponding-source inventory. The private publisher still needs deployment and verification on the official platform. Keep the 1.5.0 tag, GitHub release and GHCR images pending until these checks pass. No production SQLite database was migrated.
+Check the final CI result for amd64, native arm64, the Debian installer, image vulnerability scan and the corresponding-source inventory. The private publisher still needs deployment and verification on the official platform. Keep the 1.5.0 tag, GitHub release and GHCR images pending until these checks pass. No production SQLite database was migrated.
 
 The original tracker export and publisher stay outside the Git branch and distributable artifacts. See the [schema](RECIPE_V4_SPECIFICATION.md), [BCL guide](BCL_INTEGRATION_GUIDE.md), [handoff](https://github.com/beaglestack/BeagleTrack/blob/feature/stable-1.5/CODEX_HANDOFF.md) and [upgrade and rollback](docs/UPGRADE.md).

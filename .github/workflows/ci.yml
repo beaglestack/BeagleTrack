@@ -8,18 +8,23 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Validate vendored dependencies and workflow syntax
+        if: matrix.arch == 'amd64'
         run: |
           sha256sum --check scripts/vendored.sha256
           node --check public/assets/app.js
@@ -33,6 +38,7 @@ jobs:
           tar -xzf /tmp/actionlint.tgz -C /tmp actionlint
           /tmp/actionlint
       - name: Scan tracked source and history
+        if: matrix.arch == 'amd64'
         run: |
           curl -fsSL --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz -o /tmp/gitleaks.tgz
           echo '79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  /tmp/gitleaks.tgz' | sha256sum -c
@@ -48,12 +54,6 @@ jobs:
           done
           python3 scripts/check_public_distribution.py --zip dist/beagletrack-v1.5.0.zip dist/beagletrack-v1.5.0-source.zip
           (cd dist && sha256sum -c ./*.zip.sha256)
-      - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3.6.0
-        if: matrix.arch == 'arm64'
-        with:
-          image: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
-          platforms: arm64
-          cache-image: false
       - name: Validate image build and run distribution smoke tests
         env:
           ARCH: ${{ matrix.arch }}

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const BEAGLETRACK_VERSION = 'v1.5.0';
+const BEAGLETRACK_VERSION = 'v1.5.1';
 const BEAGLETRACK_AGENT = 'BeagleTrack/' . BEAGLETRACK_VERSION;
 const DEFAULT_DATA_DIR = '/var/lib/beagletrack';
 const BEAGLETRACK_SCHEMA_VERSION = 10;

@@ -306,15 +306,15 @@ if __name__ == "__main__":
     parser.add_argument("--zip", type=Path)
     parser.add_argument("--platform", default="linux/amd64")
     parser.add_argument("--rc01-image")
-    parser.add_argument("--previous-image")
+    parser.add_argument("--previous-image", action="append", default=[])
     options = parser.parse_args()
     try:
         docker_smoke(options.image, options.platform)
         setup_race(options.image, options.platform)
         if options.rc01_image:
             migrate_previous(options.image, options.rc01_image, options.platform, legacy_email=True)
-        if options.previous_image:
-            migrate_previous(options.image, options.previous_image, options.platform)
+        for previous_image in options.previous_image:
+            migrate_previous(options.image, previous_image, options.platform)
         if options.zip:
             native_smoke(options.zip, options.image, options.platform)
     except subprocess.CalledProcessError as error:

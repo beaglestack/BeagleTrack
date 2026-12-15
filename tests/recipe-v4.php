@@ -145,14 +145,31 @@ v4check($alternateTracker['credential_usage']->totp==='persistent-2fa'
     && decodeRecipeV4Credentials(decryptSecret($encrypted))['totp']==='synthetic-alternate-credential'
     && !str_contains(json_encode(exportData($db),JSON_THROW_ON_ERROR),'synthetic-alternate-credential'),
     'token alternativo cifrato nel database ed escluso dall’export');
-$alternateTransport=static function (array $request,bool $anonymous,array $cookies) use ($transport,$html,$jar): array {
+$alternateTransport=static function (array $request,bool $anonymous,array $cookies) use ($transport,$html,$jar,&$sequence): array {
     if (parse_url($request[0],PHP_URL_PATH)!=='/otp') return $transport($request,$anonymous,$cookies);
+    $sequence[]='POST /otp';
     parse_str($request[2],$body);
     v4check($body===['challenge'=>'local-challenge','alt2FAToken'=>'synthetic-alternate-credential'],'sincronizzazione usa il token alternativo salvato');
     return v4response($html,'/otp',$jar);
 };
 $alternateTracker=synchronize($db,$alternateId,$alternateTransport,onlyDue:true);
 v4check($alternateTracker['sync_status']==='ok' && $alternateTracker['ratio']===4.25,'sincronizzazione automatica senza reinserire il token');
+query($db,'UPDATE recipe_sessions SET expires=? WHERE tracker_id=?',[time()-1,$alternateId]);
+query($db,'UPDATE trackers SET next_sync=0,last_sync=0 WHERE id=?',[$alternateId]);
+$sequence=[];
+$alternateTracker=synchronize($db,$alternateId,$alternateTransport,onlyDue:true);
+v4check($alternateTracker['sync_status']==='ok' && $alternateTracker['ratio']===4.25
+    && $sequence===['GET /login','POST /login','POST /otp','GET /profile','GET /profile'],
+    'sessione scaduta: nuovo login automatico con il token persistente salvato');
+query($db,'UPDATE trackers SET next_sync=0,last_sync=0 WHERE id=?',[$alternateId]);
+$rejectedSession=synchronize($db,$alternateId,static fn()=>array_replace(v4response('signed out'),['status'=>401]),onlyDue:true);
+v4check($rejectedSession['sync_status']==='error' && $rejectedSession['ratio']===4.25
+    && loadRecipeV4Session($db,$alternateId,$alternateConfig)===null,'sessione revocata: elimina la cache e conserva le statistiche');
+query($db,'UPDATE trackers SET next_sync=0,last_sync=0 WHERE id=?',[$alternateId]);
+$sequence=[];
+$recovered=synchronize($db,$alternateId,$alternateTransport,onlyDue:true);
+v4check($recovered['sync_status']==='ok' && in_array('POST /otp',$sequence,true),
+    'la sincronizzazione programmata successiva riautentica con il token salvato dopo una revoca');
 $bad=$definition;
 $bad['authentication']['steps'][1]['body']['password']='fixture literal prohibited';
 try { validateRecipeV4($bad); throw new LogicException('Expected validation failure'); } catch (AppError) {}

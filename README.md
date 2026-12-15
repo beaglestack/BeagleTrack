@@ -8,7 +8,7 @@ BeagleTrack is a private, self-hosted dashboard for BitTorrent tracker accounts.
 
 ## Quick Start
 
-The commands below install the current public Stable, **v1.0.5**. This branch prepares **1.5.0**. Follow the [candidate report](BEAGLETRACK_1.5_RELEASE_REPORT.md) for verification and publication status.
+This tree targets **BeagleTrack 1.5.1**. The installation commands below use the public **v1.0.5** baseline while the 1.5.1 release gate is open. Follow the [1.5.1 release report](BEAGLETRACK_1.5.1_RELEASE_REPORT.md) for candidate artifacts and verification.
 
 [v1.0.5 release](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5) · [Native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip) · [Docker image on GHCR](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack)
 
@@ -43,9 +43,9 @@ See [CONFIGURATION.md](CONFIGURATION.md) for server settings, SeedBox requiremen
 
 ### Integrations
 
-In 1.5.0, use **Import Recipe JSON** in Add Tracker to load a BCL v4 export. Review the origin, fill the declared credentials and use **Test connection**. **Refresh catalog** checks the live catalog and reports skipped definitions while keeping a last-known-valid cache. The existing v1 and v2 adapters remain available. [Recipe schema](RECIPE_V4_SPECIFICATION.md) · [BCL guide](BCL_INTEGRATION_GUIDE.md)
+BeagleTrack 1.5.1 supports Recipe v4 natively. BeagleTrack Connector Lab 2.1 lets connector authors build, test and export recipes without modifying BeagleTrack source code. In Add Tracker, choose **Import Recipe JSON**, review the origin and fill the dynamically generated credential fields. **Test connection** checks them before saving. Persistent alternative 2FA tokens are encrypted when saved and reused during normal synchronization. TOTP codes are accepted for the current foreground request. **Refresh catalog** reports skipped definitions and keeps the last-known-valid cache. The existing v1 and v2 adapters remain available. [Recipe schema](RECIPE_V4_SPECIFICATION.md) · [BCL guide](BCL_INTEGRATION_GUIDE.md)
 
-The tracker picker lists presets from the official BeagleStack catalog and any presets installed locally by the administrator. Custom tracker setup supports manual entry and documented HTTPS JSON endpoints. The connector engine supports declarative tracker recipes and legacy UNIT3D, MyAnonaMouse and catalog API adapters. Available trackers depend on the live catalog. Provider approval and API support govern what each connector can read.
+The tracker picker lists presets from the official BeagleStack catalog and any presets installed locally by the administrator. Connector definitions are approved and distributed separately from application releases. Custom tracker setup supports manual entry and documented HTTPS JSON endpoints. The connector engine supports declarative tracker recipes and legacy UNIT3D, MyAnonaMouse and catalog API adapters. Available trackers depend on the live catalog. Provider approval and API support govern what each connector can read.
 
 The regression suite checks HTTP, database and integration behavior with synthetic data. The SeedBox adapters, tracker response parsing, central preset withdrawal and offline fallback have fixture coverage. Live account access, permissions, fork-specific API variants and hosting-specific WebUI paths depend on the provider. Live integration compatibility depends on each service.
 

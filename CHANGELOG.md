@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.5.0
+## v1.5.1
 
 - Save persistent alternative 2FA tokens encrypted and reuse them during synchronization. Keep TOTP and ambiguous legacy OTP declarations temporary.
 - Count trackers with no account status as active by default. Keep site reachability as a separate dashboard indicator.

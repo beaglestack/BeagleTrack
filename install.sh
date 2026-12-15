@@ -5,7 +5,7 @@ umask 027
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 trap 'printf "Installation failed at line %s. Existing application data was preserved.\n" "$LINENO" >&2' ERR
 
-release=v1.5.0
+release=v1.5.1
 source_dir=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 application=/opt/beagletrack
 data=/var/lib/beagletrack

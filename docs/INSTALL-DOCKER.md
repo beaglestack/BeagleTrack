@@ -39,6 +39,6 @@ The named volume contains SQLite, the encryption key, preferences, custom files 
 From the candidate checkout or its matching source archive, in the directory containing the Dockerfile and Compose file, run the following.
 
 ```sh
-docker build -t beagletrack:v1.5.0 .
-BEAGLETRACK_IMAGE=beagletrack:v1.5.0 docker compose up -d --wait
+docker build -t beagletrack:v1.5.1 .
+BEAGLETRACK_IMAGE=beagletrack:v1.5.1 docker compose up -d --wait
 ```

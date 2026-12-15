@@ -26,7 +26,7 @@ flock -n 9 || fail 'Another BeagleTrack operation is in progress.'
 for path in "$application" "$data" "$config" "$site" "$pool" "$marker" "$ownership"; do
     [[ ! -L $path ]] || fail "Refusing symbolic link: $path"
 done
-if [[ -f $marker && $(<"$marker") =~ ^(RC01:[0-9]+|v1\.(0\.5|5\.0):[0-9.]+:[0-9]+:[0-9./]+)$ ]]; then
+if [[ -f $marker && $(<"$marker") =~ ^(RC01:[0-9]+|v1\.(0\.5|5\.[01]):[0-9.]+:[0-9]+:[0-9./]+)$ ]]; then
     managed=true
 elif [[ -f $ownership && $(<"$ownership") == BeagleTrack && ! -e $application ]]; then
     managed=true

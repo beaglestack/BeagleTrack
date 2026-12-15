@@ -4,7 +4,7 @@ The BeagleTrack v1.0.5 release assets include `beagletrack-v1.0.5-source.zip`. I
 
 The native package includes editable runtime files. The public packager builds the native and corresponding source ZIPs from a reviewed release ref.
 
-The 1.5.0 candidate source archive can be built from its exact commit with the packaging script below. The published v1.0.5 index describes that historical image. Verify and regenerate the runtime source index from both final 1.5.0 architectures before distributing their images.
+Build the v1.5.1 candidate source archive from its exact commit with `python3 scripts/package-php.py --distribution source`. The published v1.0.5 index describes that historical image. Verify both final v1.5.1 architectures against this tree's runtime source index before distributing their images.
 
 ## Catalog separation
 

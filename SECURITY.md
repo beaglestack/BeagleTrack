@@ -5,6 +5,7 @@
 | Version | Security support |
 | --- | --- |
 | [v1.0.5](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5) | Docker and native PHP. |
+| v1.5.1 candidate | Release verification on `feature/stable-1.5`. |
 | RC01 | Superseded by v1.0.5. |
 | Earlier development builds | Unsupported. |
 

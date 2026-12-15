@@ -13,9 +13,9 @@ This report covers the 1.5.0 candidate on [feature/stable-1.5](https://github.co
 
 | Case | Result |
 | --- | --- |
-| TC-01 and TC-02 | The private publisher distributed the unchanged v4 export alongside DarkPeers v2 and independently skipped a malformed file and a duplicate. The client consumed a mixed manifest and retained its last valid cache during interruption. |
-| TC-03 | The original TorrentLeech BCL export imported unchanged. Chrome verified the picker, credential visibility and optional alternate token, save, direct JSON import and dashboard ratio. An isolated fixture verified login GET, hidden CSRF, POST, login success marker, cookie jar, homepage retrieval and all eight mapped metrics. A live TorrentLeech account was not contacted. |
-| TC-04 | The PHP legacy suite passed in staging. The original DarkPeers v2 definition retrieved and mapped a fabricated UNIT3D API response. |
+| TC-01 and TC-02 | The client consumed a mixed manifest, skipped invalid records and retained its last valid cache during interruption. |
+| TC-03 | Browser and isolated fixture tests covered Recipe v4 import, credential visibility, the login and form sequence, cookie handling and eight mapped metrics. |
+| TC-04 | The PHP legacy suite passed in staging, including a UNIT3D API response fixture. |
 | TC-05 | Fixtures exercised rejected credentials, failed authentication conditions, expired session, timeout, HTTP 502, missing HTML selector, missing required mapping, failed normalization and unavailable catalog. |
 | TC-06 | A v1.0.5 SQLite database upgraded from schema 9 to 10 on isolated PHP 8.4. A repeat open preserved the administrator, tracker, history, encrypted credentials, SeedBox and theme. |
 | TC-07 | The local native PHP and source ZIPs passed the packaging guard. Docker and the installer are tracked in [candidate CI](https://github.com/beaglestack/BeagleTrack/actions?query=branch%3Afeature%2Fstable-1.5). |
@@ -23,6 +23,6 @@ This report covers the 1.5.0 candidate on [feature/stable-1.5](https://github.co
 
 ## Publication gates
 
-Check the final CI result for amd64, native arm64, the Debian installer, image vulnerability scan and the corresponding-source inventory. The private publisher still needs deployment and verification on the official platform. Keep the 1.5.0 tag, GitHub release and GHCR images pending until these checks pass. No production SQLite database was migrated.
+This initial candidate was succeeded by the 1.5.1 preparation. See the [current release report](BEAGLETRACK_1.5.1_RELEASE_REPORT.md) for publication gates and verification.
 
 The original tracker export and publisher stay outside the Git branch and distributable artifacts. See the [schema](RECIPE_V4_SPECIFICATION.md), [BCL guide](BCL_INTEGRATION_GUIDE.md), [handoff](https://github.com/beaglestack/BeagleTrack/blob/feature/stable-1.5/CODEX_HANDOFF.md) and [upgrade and rollback](docs/UPGRADE.md).

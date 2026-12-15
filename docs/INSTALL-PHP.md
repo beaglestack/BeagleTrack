@@ -1,6 +1,6 @@
 # Install on a PHP web server
 
-The source requires PHP **8.3 or newer** with a currently supported security patch level, libcurl **7.85 or newer**, cURL, PDO SQLite, SQLite3, Sodium, sessions, JSON, Filter, and Argon2id password hashing. The Debian distribution uses Apache, PHP 8.4 and SQLite. Node.js and Composer are unnecessary on the destination server. In 1.5.0, HTML recipes additionally require PHP 8.4 with DOM, XML recipes require DOM, and Unicode case transforms require mbstring.
+The source requires PHP **8.3 or newer** with a currently supported security patch level, libcurl **7.85 or newer**, cURL, PDO SQLite, SQLite3, Sodium, sessions, JSON, Filter, and Argon2id password hashing. The Debian distribution uses Apache, PHP 8.4 and SQLite. Node.js and Composer are unnecessary on the destination server. HTML recipes additionally require PHP 8.4 with DOM, XML recipes require DOM, and Unicode case transforms require mbstring.
 
 To install the current public Stable, download the [native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip) and its [SHA-256 checksum](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip.sha256). To download and verify them on Linux, run these commands from a directory outside the web document root.
 

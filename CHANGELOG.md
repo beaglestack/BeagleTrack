@@ -3,6 +3,7 @@
 ## v1.5.0
 
 - Save persistent alternative 2FA tokens encrypted and reuse them during synchronization. Keep TOTP and ambiguous legacy OTP declarations temporary.
+- Count trackers with no account status as active by default. Keep site reachability as a separate dashboard indicator.
 
 - Execute BCL Recipe v4 directly, including multistep form authentication, hidden values, verified encrypted sessions, multiple response formats and ordered normalization.
 - Build the credential form from the imported Recipe and support an interactive temporary 2FA value. Return phase and field diagnostics for failed tests.

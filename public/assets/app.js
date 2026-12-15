@@ -102,7 +102,7 @@ function total(field) {
 
 function metrics() {
     if (page !== 'dashboard') return;
-    const active = trackers.filter((tracker) => ['active', 'vip'].includes(tracker.status)).length;
+    const active = trackers.filter((tracker) => tracker.status == null || ['active', 'vip'].includes(tracker.status)).length;
     const ratios = trackers.map(trackerRatio).filter(Number.isFinite);
     const uploaded = total('uploaded');
     const downloaded = total('downloaded');

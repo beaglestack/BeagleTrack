@@ -86,3 +86,30 @@ expect_failure sh -c 'printf "%s\n" REMOVE cancel | script -qefc "$1" /dev/null'
 printf '%s\n' REMOVE 'DELETE DATA' | script -qefc "bash '$release/uninstall.sh' --purge-data" /dev/null
 [[ ! -e $APP_DATA_DIR && ! -e /etc/beagletrack && ! -e /opt/beagletrack ]]
 printf '%s\n' 'Native APT consent, port conflict, setup, preservation, reinstall and purge passed.'
+
+if [[ -n ${3:-} ]]; then
+    bash "$3/install.sh"
+    printf '%s\n' synthetic-upgrade-password synthetic-upgrade-password |
+        runuser -u www-data -- php8.4 /opt/beagletrack/bin/admin.php init upgrade-fixture
+    original_config=$(sha256sum "$APP_CONFIG_FILE")
+    runuser -u www-data -- php8.4 -r '
+        require "/opt/beagletrack/app/bootstrap.php";
+        $db=database();
+        if ($db->query("PRAGMA user_version")->fetchColumn()!==9) exit(1);
+        saveSeedbox($db,["origin"=>"http://192.168.150.10:9091","client"=>"transmission",
+            "username"=>"upgrade-fixture","api_key"=>"seedbox-fixture"]);
+    '
+    bash "$release/install.sh"
+    [[ $(sha256sum "$APP_CONFIG_FILE") == "$original_config" ]]
+    [[ $(curl --noproxy '*' -fsS "$url/?api=health") == '{"ok":true}' ]]
+    runuser -u www-data -- php8.4 -r '
+        require "/opt/beagletrack/app/bootstrap.php";
+        $db=database();
+        $admin=$db->query("SELECT username,password_hash FROM admins WHERE id=1")->fetch();
+        exit($db->query("PRAGMA user_version")->fetchColumn()===10
+            && $admin["username"]==="upgrade-fixture"
+            && password_verify("synthetic-upgrade-password",$admin["password_hash"])
+            && decryptSecret($db->query("SELECT secret FROM seedbox")->fetchColumn())==="seedbox-fixture" ? 0 : 1);
+    '
+    printf '%s\n' 'Native v1.0.5 in-place upgrade retained the administrator, config and encrypted credential.'
+fi

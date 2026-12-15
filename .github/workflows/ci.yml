@@ -84,6 +84,14 @@ jobs:
         run: |
           mkdir /tmp/native-release
           unzip -q dist/beagletrack-v1.5.0.zip -d /tmp/native-release
+          (
+            cd /tmp/native-release
+            for file in beagletrack-v1.0.5.zip beagletrack-v1.0.5.zip.sha256; do
+              curl -fsSLo "$file" "https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/$file"
+            done
+            sha256sum -c beagletrack-v1.0.5.zip.sha256
+            unzip -q beagletrack-v1.0.5.zip -d previous
+          )
           docker build --tag beagletrack-native-fixture:ci -f - . <<'DOCKER'
           FROM debian:trixie-slim
           RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv iproute2 curl util-linux && rm -rf /var/lib/apt/lists/*
@@ -98,4 +106,4 @@ jobs:
             sleep 1
           done
           docker exec -e BEAGLETRACK_NATIVE_FIXTURE=1 beagletrack-native-fixture \
-            bash /tests/native-installer.sh /packages/beagletrack /tests/http.php
+            bash /tests/native-installer.sh /packages/beagletrack /tests/http.php /packages/previous/beagletrack

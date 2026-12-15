@@ -403,6 +403,17 @@
     "Valore numerico non valido: {field}.": "Valore numerico non valido: {field}.",
     "Invalid news page.": "Pagina delle notizie non valida.",
     "News is temporarily unavailable.": "Le notizie sono temporaneamente non disponibili.",
+    "Aggiorna catalogo": "Aggiorna catalogo",
+    "Importa Recipe JSON": "Importa Recipe JSON",
+    "Sincronizza con le credenziali inserite": "Sincronizza con le credenziali inserite",
+    "Catalogo remoto non disponibile. Ultima copia valida conservata.": "Catalogo remoto non disponibile. Ultima copia valida conservata.",
+    "Definizioni del catalogo saltate: ": "Definizioni del catalogo saltate: ",
+    "Il file Recipe supera 64 KiB.": "Il file Recipe supera 64 KiB.",
+    "Codice monouso per questa operazione": "Codice monouso per questa operazione",
+    "Catalogo remoto non disponibile.": "Catalogo remoto non disponibile.",
+    "Manifest catalogo non valido.": "Manifest catalogo non valido.",
+    "Campi delle credenziali Recipe v4 non validi.": "Campi delle credenziali Recipe v4 non validi.",
+    "Credenziale Recipe v4 non valida.": "Credenziale Recipe v4 non valida.",
     "Host announce": "Host di announce"
   }
 }

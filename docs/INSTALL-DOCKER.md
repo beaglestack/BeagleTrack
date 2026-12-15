@@ -36,9 +36,9 @@ The named volume contains SQLite, the encryption key, preferences, custom files 
 
 ## Build locally
 
-From the extracted [v1.0.5 source archive](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5-source.zip), in the directory containing the Dockerfile and Compose file, run the following.
+From the candidate checkout or its matching source archive, in the directory containing the Dockerfile and Compose file, run the following.
 
 ```sh
-docker build -t beagletrack:v1.0.5 .
-BEAGLETRACK_IMAGE=beagletrack:v1.0.5 docker compose up -d --wait
+docker build -t beagletrack:v1.5.0 .
+BEAGLETRACK_IMAGE=beagletrack:v1.5.0 docker compose up -d --wait
 ```

@@ -409,6 +409,31 @@ let editing;
 let deleting;
 let trackerDialogVersion = 0;
 let testingConnection = false;
+let renderedCredentialSpec = null;
+
+function renderRecipeCredentials(container, fields, hasSaved) {
+    const shape = JSON.stringify([fields, hasSaved]);
+    if (renderedCredentialSpec === shape) return;
+    renderedCredentialSpec = shape;
+    container.hidden = fields.length === 0;
+    container.replaceChildren(...fields.map((field) => {
+        const label = document.createElement('label');
+        const title = document.createElement('span');
+        title.textContent = field.name || field.id;
+        const input = document.createElement('input');
+        input.type = field.sensitive === false && field.visible !== false ? 'text' : 'password';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.maxLength = 4096;
+        input.dataset.credentialId = field.id;
+        const otp = /2fa|totp|one.time|otp/i.test(field.type || '') || ['totp', 'otp', 'otpkey'].includes(field.id);
+        input.required = Boolean(field.required) && !hasSaved && !otp;
+        if (otp) input.placeholder = tr('Codice monouso per questa operazione');
+        if (field.type) input.title = field.type;
+        label.append(title, input);
+        return label;
+    }));
+}
 
 function trackerConnectorType(fields) {
     const type = fields.connector.value;
@@ -433,6 +458,7 @@ function updateConnectorFields() {
     $('#credential-label').textContent = type === 'mam' ? 'Cookie mam_id'
         : type === 'json' && auth === 'cookie' ? tr('Valore del cookie') : tr('Token API');
     const definition = type === 'recipe' ? JSON.parse(form.elements.recipe_config.value || '{}') : {};
+    const v4 = definition.recipe_v4;
     const recipeAuth = definition.recipe?.auth;
     const apiUsername = type === 'catalog-api' && ['anthelion', 'nebulance'].includes(form.elements.api_profile.value)
         || type === 'recipe' && Object.hasOwn(definition, 'username');
@@ -441,7 +467,7 @@ function updateConnectorFields() {
     form.elements.api_username.disabled = !apiUsername;
     $('#mam-help').hidden = type !== 'mam';
     $('#recipe-settings').hidden = type !== 'recipe' && !editing?.preset_id;
-    $('#recipe-origin').textContent = definition.recipe?.origin ?? '';
+    $('#recipe-origin').textContent = v4?.identity?.origin ?? definition.recipe?.origin ?? '';
     $('#adopt-preset').hidden = !editing?.preset_id;
     if (recipeAuth?.mode === 'cookie') $('#credential-label').textContent = tr('Cookie di sessione') + ' ' + recipeAuth.name;
     const customEndpoint = !knownConnector && !form.elements.preset_id.value && ['manual', 'json'].includes(type);
@@ -453,7 +479,12 @@ function updateConnectorFields() {
     form.elements.origin.required = type === 'unit3d';
     form.elements.origin.disabled = type !== 'unit3d';
     $('#cookie-name').hidden = auth !== 'cookie';
-    $('#secret-controls').hidden = type === 'manual' || (type === 'json' && auth === 'none') || recipeAuth?.mode === 'none';
+    const dynamic = v4?.authentication?.credentials ?? [];
+    $('#secret-controls').hidden = v4 ? dynamic.length === 0 : type === 'manual' || (type === 'json' && auth === 'none') || recipeAuth?.mode === 'none';
+    $('#legacy-credential').hidden = Boolean(v4);
+    form.elements.credential.disabled = Boolean(v4);
+    renderRecipeCredentials($('#recipe-credentials'), dynamic, Boolean(editing?.has_secret));
+    $('#sync-with-credentials').hidden = !editing || !v4;
     form.elements.endpoint.required = type === 'json' && !customEndpoint;
     form.elements.cookie.required = type === 'json' && auth === 'cookie';
     form.elements.endpoint.disabled = type !== 'json' && !customEndpoint;
@@ -464,16 +495,19 @@ function applyTrackerPreset(event) {
     const option = event.target.selectedOptions[0];
     $('#connection-result').hidden = true;
     if (!option?.value) return;
-    const preset = option.dataset;
+    selectTrackerDefinition(option.dataset, option.value, option.textContent.trim());
+}
+
+function selectTrackerDefinition(preset, id, label) {
     const config = JSON.parse(preset.config ?? '{}');
     const fields = $('#tracker-form').elements;
     fields.name.value = preset.name ?? '';
     fields.acronym.value = preset.acronym ?? '';
     fields.url.value = preset.url ?? '';
     fields.connector.value = preset.connector ?? 'manual';
-    fields.preset_id.value = preset.managed === '1' ? option.value : '';
+    fields.preset_id.value = preset.managed === '1' ? id : '';
     fields.recipe_config.value = preset.connector === 'recipe' ? JSON.stringify(config) : '';
-    fields.api_profile.value = preset.connector === 'catalog-api' ? (config.profile ?? option.value) : '';
+    fields.api_profile.value = preset.connector === 'catalog-api' ? (config.profile ?? id) : '';
     fields.api_username.value = '';
     fields.origin.value = preset.connector === 'unit3d' ? (config.origin ?? preset.url) : '';
     fields.endpoint.value = config.endpoint ?? '';
@@ -484,14 +518,15 @@ function applyTrackerPreset(event) {
         if (input) input.value = path;
     }
     fields.credential.value = '';
+    renderedCredentialSpec = null;
     $('#tracker-preset-field').hidden = true;
     $('#tracker-editor').hidden = false;
     $('#selected-tracker').hidden = false;
-    $('#selected-tracker-name').textContent = option.textContent.trim();
+    $('#selected-tracker-name').textContent = label;
     $('#test-connection').hidden = false;
     $('#save-tracker').hidden = false;
     updateConnectorFields();
-    (preset.connector ? fields.credential : fields.name).focus();
+    ($('#recipe-credentials input') ?? (preset.connector ? fields.credential : fields.name)).focus();
 }
 
 function openTracker(id) {
@@ -501,6 +536,7 @@ function openTracker(id) {
     testingConnection = false;
     $('#connection-result').hidden = true;
     form.reset();
+    renderedCredentialSpec = null;
     form.elements.connector.value = 'manual';
     form.elements.preset_id.value = '';
     form.elements.recipe_config.value = '';
@@ -549,9 +585,10 @@ async function adoptPublishedPreset() {
         fields.url.value = preset.url;
         fields.recipe_config.value = JSON.stringify(preset.config);
         fields.credential.value = '';
+        renderedCredentialSpec = null;
         updateConnectorFields();
         $('#secret-hint').textContent = tr('Inserisci la credenziale per confermare la nuova definizione.');
-        fields.credential.focus();
+        ($('#recipe-credentials input') ?? fields.credential).focus();
     } catch (error) {
         const errorBox = $('#form-error');
         errorBox.textContent = error.message;
@@ -561,21 +598,39 @@ async function adoptPublishedPreset() {
     }
 }
 
+function populateTrackerCatalog(presets) {
+    const select = $('#tracker-preset');
+    for (const option of Array.from(select.options).slice(2)) option.remove();
+    for (const preset of presets) {
+        const option = new Option(preset.name, preset.id);
+        for (const key of ['name', 'connector', 'acronym', 'url']) option.dataset[key] = preset[key];
+        option.dataset.config = JSON.stringify(preset.config);
+        option.dataset.managed = preset.managed ? '1' : '0';
+        select.add(option);
+    }
+    $('#tracker-preset-count').textContent = presets.length;
+}
+
+async function refreshTrackerCatalog() {
+    const button = $('#refresh-tracker-catalog');
+    button.disabled = true;
+    try {
+        const result = await api('tracker-catalog-refresh', {post:true});
+        populateTrackerCatalog(result.presets);
+        const box = $('#form-error');
+        const issues = result.local_errors ?? [];
+        if (result.status.error) issues.push(tr('Catalogo remoto non disponibile. Ultima copia valida conservata.'));
+        if (result.status.invalid) issues.push(tr('Definizioni del catalogo saltate: ') + result.status.invalid);
+        box.textContent = issues.join(' · ');
+        box.hidden = !issues.length;
+    } finally { button.disabled = false; }
+}
+
 async function openAddTracker(event) {
     const button = event.currentTarget;
     button.disabled = true;
     try {
-        const presets = await api('tracker-presets');
-        const select = $('#tracker-preset');
-        for (const option of Array.from(select.options).slice(2)) option.remove();
-        for (const preset of presets) {
-            const option = new Option(preset.name, preset.id);
-            for (const key of ['name', 'connector', 'acronym', 'url']) option.dataset[key] = preset[key];
-            option.dataset.config = JSON.stringify(preset.config);
-            option.dataset.managed = preset.managed ? '1' : '0';
-            select.add(option);
-        }
-        $('#tracker-preset-count').textContent = presets.length;
+        populateTrackerCatalog(await api('tracker-presets'));
     } catch (error) {
         notify(error.message, true);
     } finally {
@@ -605,6 +660,10 @@ function readTrackerForm(form) {
     if (data.connector === 'recipe') {
         config = JSON.parse(data.recipe_config || '{}');
         if (Object.hasOwn(config, 'username')) config.username = data.api_username;
+        if (config.recipe_v4) {
+            data.credentials = Object.fromEntries([...$('#recipe-credentials').querySelectorAll('input')]
+                .filter(input => input.value !== '').map(input => [input.dataset.credentialId, input.value]));
+        }
     }
     delete data.recipe_config;
     for (const input of form.querySelectorAll('input[type=number]')) {
@@ -617,8 +676,35 @@ function readTrackerForm(form) {
 }
 
 function readConnectionForm(form) {
-    const { connector, connector_config, credential, clear_credential, revision, preset_id, url } = readTrackerForm(form);
-    return { connector, connector_config, credential, clear_credential, revision, preset_id, url };
+    const { connector, connector_config, credential, credentials, clear_credential, revision, preset_id, url } = readTrackerForm(form);
+    return { connector, connector_config, credential, credentials, clear_credential, revision, preset_id, url };
+}
+
+async function importRecipeFile(event) {
+    const picker = event.target;
+    const file = picker.files[0];
+    picker.value = '';
+    if (!file) return;
+    if (file.size > 65536) throw new Error(tr('Il file Recipe supera 64 KiB.'));
+    const preset = await api('decode-tracker-preset', {data:JSON.parse(await file.text())});
+    selectTrackerDefinition({...preset,config:JSON.stringify(preset.config),managed:'0'},preset.id,preset.name);
+}
+
+async function syncWithEnteredCredentials() {
+    if (!editing) return;
+    const button = $('#sync-with-credentials');
+    const {credentials} = readConnectionForm($('#tracker-form'));
+    button.disabled = true;
+    try {
+        const row = await api('sync',{id:editing.id,data:{credentials:credentials ?? {},revision:editing.revision}});
+        merge(row);
+        renderRows();
+        editing = row;
+        const result = $('#connection-result');
+        result.hidden = false;
+        result.textContent = row.sync_error || tr('{name} aggiornato.',{name:row.name});
+        $('#recipe-credentials').querySelectorAll('input').forEach(input => {input.value = '';});
+    } finally { button.disabled = false; }
 }
 
 async function testConnection() {
@@ -1319,6 +1405,10 @@ async function start() {
     $('#close-tracker').addEventListener('click', () => $('#tracker-dialog').close());
     $('#cancel-tracker').addEventListener('click', () => $('#tracker-dialog').close());
     $('#tracker-preset').addEventListener('change', applyTrackerPreset);
+    $('#refresh-tracker-catalog').addEventListener('click', () => refreshTrackerCatalog().catch(error => notify(error.message,true)));
+    $('#import-recipe').addEventListener('click', () => $('#recipe-file').click());
+    $('#recipe-file').addEventListener('change', event => importRecipeFile(event).catch(error => notify(error.message,true)));
+    $('#sync-with-credentials').addEventListener('click', () => syncWithEnteredCredentials().catch(error => notify(error.message,true)));
     $('#change-tracker-preset').addEventListener('click', () => openTracker());
     $('#adopt-preset').addEventListener('click', adoptPublishedPreset);
     $('#tracker-form').addEventListener('input', () => { $('#connection-result').hidden = true; });

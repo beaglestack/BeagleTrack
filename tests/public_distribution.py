@@ -48,6 +48,15 @@ class PublicDistributionTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "standalone connector ZIP"):
                 check_zip(Path(work) / "beagletrack-connectors.zip")
 
+    def test_v4_nested_definitions_and_new_publisher_are_blocked(self):
+        recipe = {"version": 4, "identity": {"origin": "https://tracker.example.net"}, "authentication": {},
+                  "retrieval": [], "mapping": {}}
+        check_entries([("tests/fixtures/example.json", lambda: json.dumps(recipe).encode())])
+        for data in (json.dumps(recipe).encode(), json.dumps({"recipe": recipe}).encode(),
+                     b"<?php /* BEAGLETRACK_CATALOG_RUNTIME; presets; Catalog unavailable */"):
+            with self.assertRaisesRegex(ValueError, "Catalog-only files"):
+                check_entries([("app/payload.dat", lambda: data)])
+
     def test_synthetic_fixture_allowance_does_not_cover_live_hosts(self):
         fixture = {"version": 2, "id": "test", "name": "Fixture", "connector": "json",
                    "url": "https://tracker.example.test", "recipe": {"origin": "https://api.example.net"}}

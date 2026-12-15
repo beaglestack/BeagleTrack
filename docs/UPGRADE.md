@@ -1,15 +1,17 @@
 # Upgrade BeagleTrack
 
-Back up SQLite and private configuration first. Keep the existing application version available for rollback and verify new releases on an isolated copy before upgrading an important installation. [Backup and restore](BACKUP-RESTORE.md)
+Back up SQLite, the encryption key and private configuration before replacing the application. Record the current image digest or retain the earlier native package. Keep the backup outside the document root. [Backup and restore](BACKUP-RESTORE.md)
 
-## Docker from RC01
+## Docker
 
-Replace `compose.yaml` in the same project directory with the [tagged v1.0.5 Compose file](https://raw.githubusercontent.com/beaglestack/BeagleTrack/v1.0.5/compose.yaml). Keep the same Compose project name, named volume and private settings. Update any explicit `BEAGLETRACK_IMAGE` override to `ghcr.io/beaglestack/beagletrack:v1.0.5`, then run `docker compose pull` and `docker compose up -d --wait`.
+Keep the same Compose project directory, project name, volume and settings. For a test rollout, build the candidate image as described in the [Docker guide](INSTALL-DOCKER.md) and set `BEAGLETRACK_IMAGE` to that image. Once a public release passes verification, use its versioned Compose file, update any explicit image override, then run `docker compose pull` and `docker compose up -d --wait`.
 
-## Native from RC01
+## Native PHP
 
-For a Debian installation created by the RC01 script, use the v1.0.5 [uninstaller](../INSTALL.md#uninstall) from its extracted package to remove the old application and services while preserving private data. Run the new installer on the same host and restore the optional refresh timer if you use it.
+On Debian 13, extract the candidate native ZIP and run its `install.sh`. Retain the existing private configuration and database. RC01 script installations may require running the [uninstaller](../INSTALL.md#uninstall) in preserve-data mode before upgrading. For a manually configured web server, extract the package into a separate directory and point the document root or alias at the new `public/` directory. Preserve `APP_DATA_DIR`.
 
-For a manually configured web server, extract the new package into a separate directory and switch the document root or alias to its `public/` directory. Preserve the existing `APP_DATA_DIR` and config settings.
+The application migrates SQLite automatically on startup. Migration 010 creates an encrypted session cache. Verify health, login and access to saved trackers, then run a native Recipe test and a legacy synchronization against approved fixtures.
 
-The application migrates SQLite automatically at startup. Sessions are stored under the private data directory. An instance moving from shared PHP session storage will prompt its administrator to sign in again. Verify health, login and access to saved trackers after the upgrade. A binary rollback after a schema upgrade may require restoring the matching database backup as well as the earlier application release.
+## Rollback
+
+Stop the application and restore the old image or native code and its matching configuration, SQLite backup and encryption key. Recreate the service with its existing port, project and volume settings. Confirm health and that the administrator, tracker history and credential decryption still work. Any writes made after the backup remain in the upgraded data, so keep a separate copy before restoring.

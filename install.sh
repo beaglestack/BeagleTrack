@@ -5,7 +5,7 @@ umask 027
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 trap 'printf "Installation failed at line %s. Existing application data was preserved.\n" "$LINENO" >&2' ERR
 
-release=v1.0.5
+release=v1.5.0
 source_dir=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 application=/opt/beagletrack
 data=/var/lib/beagletrack
@@ -110,6 +110,8 @@ dependency_requirements=(
     'php8.4-fpm 8.4.0'
     'php8.4-curl 8.4.0'
     'php8.4-sqlite3 8.4.0'
+    'php8.4-xml 8.4.0'
+    'php8.4-mbstring 8.4.0'
 )
 
 check_dependencies() {
@@ -157,7 +159,7 @@ fi
 
 php8.4 -r '
     if (PHP_VERSION_ID < 80400 || PHP_VERSION_ID >= 80500 || !in_array("argon2id", password_algos(), true)) exit(1);
-    foreach (["pdo_sqlite", "sqlite3", "sodium", "curl", "session", "json", "filter"] as $extension) {
+    foreach (["pdo_sqlite", "sqlite3", "sodium", "curl", "session", "json", "filter", "dom", "mbstring"] as $extension) {
         if (!extension_loaded($extension)) exit(1);
     }
     if (version_compare(curl_version()["version"], "7.85.0", "<")) exit(1);

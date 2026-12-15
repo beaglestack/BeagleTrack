@@ -46,7 +46,7 @@ try {
     $db = database();
     check($db->query('SELECT count(*) FROM trackers')->fetchColumn() === 0
         && $db->query('SELECT count(*) FROM admins')->fetchColumn() === 0, 'Schema iniziale senza tracker o amministratori precaricati');
-    check(database()->query('PRAGMA user_version')->fetchColumn() === 9, 'Seconda apertura con migrazione invariata');
+    check(database()->query('PRAGMA user_version')->fetchColumn() === BEAGLETRACK_SCHEMA_VERSION, 'Seconda apertura con migrazione invariata');
     $item = ['id'=>19, 'title'=>'News di prova', 'body'=>'<img src=x>', 'published_at'=>'2026-01-01T10:00:00Z'];
     $feed = static fn(array $items, ?int $next): string => json_encode(['version'=>1, 'items'=>$items, 'next'=>$next], JSON_THROW_ON_ERROR);
     check(newsPage(20, static fn(int $before) => $before === 20 ? $feed([$item], 19) : null) === ['items'=>[$item], 'next'=>19],

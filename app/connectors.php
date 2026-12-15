@@ -11,6 +11,7 @@ require_once __DIR__ . '/connectors/CatalogApiConnector.php';
 require_once __DIR__ . '/connectors/RecipeConnector.php';
 require_once __DIR__ . '/connectors/HttpClient.php';
 require_once __DIR__ . '/connectors/ConnectorRegistry.php';
+require_once __DIR__ . '/connectors/v4/Engine.php';
 
 function fetchConnectorStats(PDO $db, string $type, TrackerConnector $connector, array $config, ?string $credential, callable $transport): array
 {
@@ -39,24 +40,32 @@ function fetchConnectorResponse(PDO $db, string $type, array $config, array $req
 {
     [$url, $headers] = $request;
     $host = endpointHost($url);
-    ConnectorRegistry::checkHost($type, $host, $config, $db);
-    atomic($db, function () use ($db, $host): void {
-        if (!takeRate($db, 'api-minute:' . $host, 6, 60)) {
-            throw new AppError('Limite di sei richieste al minuto per host raggiunto.');
-        }
-        if (!takeRate($db, 'api-spacing:' . $host, 1, 2)) {
-            throw new AppError('Attendi almeno due secondi tra richieste allo stesso host.');
-        }
-    });
+    reserveConnectorRequest($db, $type, $host, $config);
     try {
         return isset($request[2]) ? $transport($url, $host, $headers, $request[2]) : $transport($url, $host, $headers);
     } catch (AppError $error) {
-        if ($error->status === 429) {
-            query($db, 'INSERT INTO rate_limits VALUES (?, ?, 6) ON CONFLICT(scope)
-                DO UPDATE SET started=excluded.started,attempts=excluded.attempts', ['api-minute:' . $host, time() + 240]);
-        }
+        if ($error->status === 429) backoffConnectorHost($db, $host);
         throw $error;
     }
+}
+
+function reserveConnectorRequest(PDO $db, string $type, string $host, array $config, int $spacing = 2): void
+{
+    ConnectorRegistry::checkHost($type, $host, $config, $db);
+    atomic($db, function () use ($db, $host, $spacing): void {
+        if (!takeRate($db, 'api-minute:' . $host, 6, 60)) {
+            throw new AppError('Limite di sei richieste al minuto per host raggiunto.');
+        }
+        if (!takeRate($db, 'api-spacing:' . $host, 1, $spacing)) {
+            throw new AppError('Attendi almeno due secondi tra richieste allo stesso host.');
+        }
+    });
+}
+
+function backoffConnectorHost(PDO $db, string $host): void
+{
+    query($db, 'INSERT INTO rate_limits VALUES (?, ?, 6) ON CONFLICT(scope)
+        DO UPDATE SET started=excluded.started,attempts=excluded.attempts', ['api-minute:' . $host, time() + 240]);
 }
 
 function testTrackerConnection(PDO $db, array $input, ?int $id = null, ?callable $transport = null): array
@@ -72,6 +81,14 @@ function testTrackerConnection(PDO $db, array $input, ?int $id = null, ?callable
     }
     if ($row !== null && ($input['revision'] ?? null) !== $row['revision']) {
         throw new AppError('Il tracker è cambiato. Chiudi e riapri la modifica.', 409);
+    }
+    if (isRecipeV4($config)) {
+        $saved = ($input['clear_credential'] ?? false) === true ? [] : decodeRecipeV4Credentials(decryptSecret(savedConnectorSecret($row,$type,$savedConfig)));
+        $values = recipeV4Submitted($config['recipe_v4'],$input,$saved,true);
+        $result = executeRecipeV4($db,$config['recipe_v4'],$values,fixture:$transport);
+        $fields = $result['fields'];
+        return ['ok'=>true,'fields_count'=>count(array_diff_key($fields,['account_details'=>true]))+count($fields['account_details'] ?? []),
+            'diagnostics'=>$result['diagnostics']];
     }
     $submitted = submittedCredential($input);
     if ($row !== null && $type === 'recipe' && $submitted === '') {
@@ -96,11 +113,14 @@ function dueTrackerIds(PDO $db, ?int $now = null): array
     return array_column(publishedTrackerRows($db, $rows), 'id');
 }
 
-function synchronize(PDO $db, int $id, ?callable $transport = null, bool $onlyDue = false): array
+function synchronize(PDO $db, int $id, ?callable $transport = null, bool $onlyDue = false, array $input = []): array
 {
     // Reserve timestamps before network I/O. Other requests can read or edit while a connector runs.
-    [$row, $config, $connector] = atomic($db, function () use ($db, $id, $onlyDue): array {
+    [$row, $config, $connector] = atomic($db, function () use ($db, $id, $onlyDue, $input): array {
         $row = requirePublishedTracker($db, record($db, $id));
+        if (isset($input['revision']) && $input['revision'] !== $row['revision']) {
+            throw new AppError('Il tracker è cambiato. Chiudi e riapri la modifica.',409);
+        }
         if ($onlyDue && ($row['last_sync'] ?? 0) > time() - 1800) {
             throw new AppError('Tracker già aggiornato.', 409);
         }
@@ -108,17 +128,31 @@ function synchronize(PDO $db, int $id, ?callable $transport = null, bool $onlyDu
         if ((int) $row['next_sync'] > time()) {
             throw new AppError('Attendi almeno 60 secondi tra due tentativi per tracker.', 429);
         }
-        $config = json_decode($row['connector_config'], true, 16, JSON_THROW_ON_ERROR);
+        $config = json_decode($row['connector_config'], true, RECIPE_V4_DEPTH, JSON_THROW_ON_ERROR);
         query($db, 'UPDATE trackers SET next_sync=?, revision=revision+1 WHERE id=?', [time() + 60, $id]);
         $row['revision']++;
         return [$row, $config, $connector];
     });
-    $transport ??= requestJson(...);
     $fields = [];
+    $session = null;
+    $v4 = isRecipeV4($config);
     $result = ['last_sync' => time(), 'sync_status' => 'ok', 'sync_error' => null];
     try {
         if ($row['connector'] === 'recipe') $config = effectiveTrackerRecipe($db, $row, $config);
-        $fields = fetchConnectorStats($db, $row['connector'], $connector, $config, decryptSecret($row['secret']), $transport);
+        if ($v4) {
+            $values = decodeRecipeV4Credentials(decryptSecret($row['secret']));
+            $savedValues = $values;
+            $cached = empty($input['credentials']) ? loadRecipeV4Session($db,$id,$config) : null;
+            if ($cached === null && $input !== []) $values = recipeV4Submitted($config['recipe_v4'],$input,$values,true);
+            $execution = executeRecipeV4($db,$config['recipe_v4'],$values,$cached,$transport);
+            $fields = $execution['fields'];
+            // Temporary one-time codes can establish a session for the saved credentials.
+            // A successful test with a different username or password cannot change that session.
+            $session = recipeV4Submitted($config['recipe_v4'],$input,$values,false) === $savedValues
+                ? $execution['session'] : null;
+        } else {
+            $fields = fetchConnectorStats($db, $row['connector'], $connector, $config, decryptSecret($row['secret']), $transport ?? requestJson(...));
+        }
         // Keep the displayed ratio coherent when both counters are authoritative.
         if (isset($fields['uploaded'], $fields['downloaded']) && !isset($fields['ratio'])) {
             $fields['ratio'] = null;
@@ -137,7 +171,7 @@ function synchronize(PDO $db, int $id, ?callable $transport = null, bool $onlyDu
         $result['sync_error'] = 'Errore interno del connettore.';
     }
     $result['last_sync'] = time();
-    return atomic($db, function () use ($db, $id, $row, $fields, $result): array {
+    return atomic($db, function () use ($db, $id, $row, $fields, $result, $v4, $session, $config): array {
         $current = record($db, $id);
         if ($current['revision'] !== $row['revision']) {
             throw new AppError('Il tracker è cambiato durante la sincronizzazione.', 409);
@@ -149,6 +183,7 @@ function synchronize(PDO $db, int $id, ?callable $transport = null, bool $onlyDu
             $result['last_success_at'] = $result['last_sync'];
         }
         writeTracker($db, $id, $fields + $result);
+        if ($v4) storeRecipeV4Session($db,$id,$config,$session);
         $updated = record($db, $id);
         if ($result['sync_status'] === 'ok') {
             snapshot($db, $id, $updated, 'sync', $result['last_sync']);

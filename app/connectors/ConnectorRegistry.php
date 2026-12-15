@@ -16,7 +16,7 @@ final class ConnectorRegistry
                 'fixedHost' => null],
             'catalog-api' => ['label' => 'API del catalogo', 'adapter' => CatalogApiConnector::class, 'config' => 'catalogApiConfig',
                 'fixedHost' => null],
-            'recipe' => ['label' => 'Definizione del tracker', 'adapter' => RecipeConnector::class, 'config' => 'recipeConnectorConfig',
+            'recipe' => ['label' => 'Definizione del tracker', 'adapter' => RecipeConnector::class, 'config' => 'recipeConnectorDispatch',
                 'fixedHost' => null],
         ];
     }
@@ -42,7 +42,7 @@ final class ConnectorRegistry
     {
         $fixedHost = match ($type) {
             'catalog-api' => endpointHost(CatalogApiConnector::apiOrigin($config['profile'])),
-            'recipe' => endpointHost($config['recipe']['origin']),
+            'recipe' => endpointHost($config['recipe_v4']['identity']['origin'] ?? $config['recipe']['origin']),
             default => self::definition($type)['fixedHost'],
         };
         if ($fixedHost !== null) {
@@ -60,7 +60,7 @@ final class ConnectorRegistry
         if ($db !== null) {
             foreach (platformConnectorCatalog($db) ?? [] as $entry) {
                 if ($entry[1] === $type && parse_url($entry[3], PHP_URL_HOST) === $host) return;
-                if ($type === 'recipe' && parse_url($entry[5]['recipe']['origin'] ?? '', PHP_URL_HOST) === $host) return;
+                if ($type === 'recipe' && parse_url($entry[5]['recipe_v4']['identity']['origin'] ?? $entry[5]['recipe']['origin'] ?? '', PHP_URL_HOST) === $host) return;
             }
         }
         throw new AppError('L’host API personalizzato è bloccato dalla lista opzionale del server.', 403);

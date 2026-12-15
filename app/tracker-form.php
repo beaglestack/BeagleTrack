@@ -19,6 +19,9 @@
                             data-config="<?= html(json_encode($entry['config'], JSON_THROW_ON_ERROR)) ?>"><?= html($entry['name']) ?></option>
                     <?php endforeach; ?>
                 </select>
+                <button class="button" type="button" id="refresh-tracker-catalog"><?= html(tr('Aggiorna catalogo')) ?></button>
+                <button class="button" type="button" id="import-recipe"><?= html(tr('Importa Recipe JSON')) ?></button>
+                <input type="file" id="recipe-file" accept=".json,application/json" hidden>
             </label>
             <div id="tracker-editor" hidden>
                 <input type="hidden" name="preset_id">
@@ -88,7 +91,8 @@
                     <?php endforeach; ?>
                 </div>
                 <div id="secret-controls" hidden>
-                    <label><span id="credential-label"><?= html(tr('Credenziale API')) ?></span><input name="credential" type="password" autocomplete="new-password" maxlength="4096"></label>
+                    <label id="legacy-credential"><span id="credential-label"><?= html(tr('Credenziale API')) ?></span><input name="credential" type="password" autocomplete="new-password" maxlength="4096"></label>
+                    <div class="form-grid" id="recipe-credentials" hidden></div>
                     <p id="secret-hint"></p>
                     <label id="secret-remove" class="check" hidden><input name="clear_credential" type="checkbox"> <?= html(tr('Rimuovi la credenziale salvata')) ?></label>
                 </div>
@@ -98,6 +102,7 @@
         <footer class="dialog-footer">
             <button class="button" type="button" id="cancel-tracker"><?= html(tr('Annulla')) ?></button>
             <button class="button" type="button" id="test-connection" hidden disabled><?= html(tr('Test connessione')) ?></button>
+            <button class="button" type="button" id="sync-with-credentials" hidden><?= html(tr('Sincronizza con le credenziali inserite')) ?></button>
             <button class="button primary" id="save-tracker" type="submit" hidden><?= icon('check') ?> <?= html(tr('Salva tracker')) ?></button>
         </footer>
     </form>

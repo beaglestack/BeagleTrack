@@ -9,7 +9,7 @@ RUN set -eu; \
     apt-get update; \
     DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        apache2 ca-certificates libapache2-mod-php8.4 php8.4-curl php8.4-sqlite3; \
+        apache2 ca-certificates libapache2-mod-php8.4 php8.4-curl php8.4-sqlite3 php8.4-xml php8.4-mbstring; \
     a2dismod -f mpm_event; \
     a2enmod mpm_prefork php8.4; \
     sed -i 's|^ErrorLog .*|ErrorLog /proc/self/fd/2|' /etc/apache2/apache2.conf; \

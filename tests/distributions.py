@@ -91,7 +91,7 @@ def docker_smoke(image, platform):
                 'username'=>'smoke-account','api_key'=>'smoke-value']);
         """)
         state = runtime_state(name)
-        assert state.startswith("9 1 ") and state.endswith(" smoke-value")
+        assert state.startswith("10 1 ") and state.endswith(" smoke-value")
         for operation in (("restart",), ("up", "-d", "--force-recreate", "--pull", "never")):
             docker(*compose, *operation, env=env)
             port = output(*compose, "port", "beagletrack", "8080", env=env).rsplit(":", 1)[1]

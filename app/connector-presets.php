@@ -6,27 +6,36 @@ function readTrackerPreset(string $file): array
     if (is_link($file) || !is_file($file)) {
         throw new AppError('Usa un file JSON nella cartella.');
     }
-    $content = @file_get_contents($file, false, null, 0, 16385);
-    if ($content === false || strlen($content) > 16384) {
-        throw new AppError('File illeggibile o superiore a 16 KiB.');
+    $content = @file_get_contents($file, false, null, 0, RECIPE_V4_SIZE + 1);
+    if ($content === false || strlen($content) > RECIPE_V4_SIZE) {
+        throw new AppError('File preset illeggibile o superiore a 64 KiB.');
     }
-    return decodeTrackerPreset(json_decode($content, true, 12, JSON_THROW_ON_ERROR));
+    $definition = json_decode($content, true, RECIPE_V4_DEPTH, JSON_THROW_ON_ERROR);
+    if (($definition['version'] ?? null) !== 4 && strlen($content)>16384) throw new AppError('File legacy superiore a 16 KiB.');
+    return decodeTrackerPreset($definition);
 }
 
 function validTrackerPresetId(mixed $id): bool
 {
-    return is_string($id) && $id !== 'custom' && preg_match('/\A[a-z0-9][a-z0-9-]{0,47}\z/', $id) === 1;
+    return is_string($id) && $id !== 'custom' && preg_match('/\A[a-z0-9][a-z0-9_-]{0,47}\z/', $id) === 1;
 }
 
 function decodeTrackerPreset(mixed $preset): array
 {
+    if (is_array($preset) && ($preset['version'] ?? null) === 4) {
+        $definition = validateRecipeV4($preset);
+        $identity = $definition['identity'];
+        $url = ($identity['url'] ?? '') ?: $identity['origin'];
+        $entry = ['recipe_v4'=>$definition];
+        return [$identity['name'],[$identity['id'],'recipe',$identity['acronym'] ?? '',$url,$entry,$entry,null]];
+    }
     if (!is_array($preset) || !in_array($preset['version'] ?? null, [1, 2], true)
         || array_diff(array_keys($preset), ['version', 'id', 'name', 'acronym', 'url', 'connector', 'config', 'recipe', 'icon'])) {
         throw new AppError('Formato preset non valido.');
     }
     $name = cleanText($preset['name'] ?? null, 100, 'Nome');
     $id = $preset['id'] ?? null;
-    if ($name === null || !validTrackerPresetId($id)) {
+    if ($name === null || !validTrackerPresetId($id) || str_contains($id,'_')) {
         throw new AppError('Nome o ID non valido.');
     }
     $acronym = cleanText($preset['acronym'] ?? null, 16, 'Acronimo') ?? '';

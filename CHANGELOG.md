@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.5.0
+
+- Execute BCL Recipe v4 directly, including multistep form authentication, hidden values, verified encrypted sessions, multiple response formats and ordered normalization.
+- Build the credential form from the imported Recipe and support an interactive temporary 2FA value. Return phase and field diagnostics for failed tests.
+- Isolate invalid remote catalog entries, keep the last valid cache, support manual refresh and negotiate the catalog format by client version.
+- Keep v1 and v2 connectors and migrate SQLite without replacing existing tracker or account records.
+- Include PHP DOM and mbstring in the Debian installer and container. Extend the package guard to reject official v4 tracker definitions.
+
 ## v1.0.5
 
 - The Debian installer checks installed dependencies before asking permission to use APT. It supports a dedicated private-network listener and includes a disinstaller that preserves data by default.

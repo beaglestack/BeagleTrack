@@ -1,4 +1,6 @@
-# Install BeagleTrack v1.0.5 on Debian 13
+# Install BeagleTrack on Debian 13
+
+For the 1.5.0 candidate, build or obtain the verified native ZIP for the candidate commit. The installer provisions PHP 8.4 with DOM, cURL, SQLite, Sodium and mbstring. See the [release report](BEAGLETRACK_1.5_RELEASE_REPORT.md) for availability.
 
 ## Prerequisites
 

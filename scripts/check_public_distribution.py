@@ -29,7 +29,10 @@ def connector_data(value):
     if not isinstance(value, dict):
         return False
     return {"version", "id", "name", "connector", "url"} <= value.keys() or (
-        "presets" in value and connector_data(value["presets"])
+        value.get("version") == 4 and {"identity", "authentication", "retrieval", "mapping"} <= value.keys()
+    ) or any(
+        connector_data(value[key]) for key in ("presets", "recipe", "workspace", "definition", "recipe_v4")
+        if key in value
     )
 
 
@@ -73,8 +76,8 @@ def check_entries(entries):
                 continue
             if connector_data(document) and not synthetic_fixture(name, document):
                 rejected += 1
-        elif contents.startswith(b"<?php") and all(
-            signature in contents for signature in (b"Invalid catalog", b"presets", b"Catalog unavailable")
+        elif contents.startswith(b"<?php") and b"presets" in contents and b"Catalog unavailable" in contents and (
+            b"Invalid catalog" in contents or b"BEAGLETRACK_CATALOG_RUNTIME" in contents
         ):
             rejected += 1
     if rejected:

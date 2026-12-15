@@ -14,7 +14,7 @@ function requestPlatformLanguageFile(string $filename): ?string
     return requestPlatformFile(PLATFORM_LANGUAGE_PATH, $filename, LANGUAGE_FILE_LIMIT);
 }
 
-function requestPlatformFile(string $directory, string $filename, int $limit, array $parameters = []): ?string
+function requestPlatformFile(string $directory, string $filename, int $limit, array $parameters = [], int $timeout = 3): ?string
 {
     $host = PLATFORM_LANGUAGE_HOST;
     $queryString = $parameters === [] ? '' : '?' . http_build_query($parameters, '', '&', PHP_QUERY_RFC3986);
@@ -22,7 +22,7 @@ function requestPlatformFile(string $directory, string $filename, int $limit, ar
     $body = '';
     curl_setopt_array($curl, [
         CURLOPT_PROTOCOLS_STR => 'HTTPS', CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROXY => '',
-        CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => 3,
+        CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_TIMEOUT => $timeout,
         CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_RESOLVE => [$host . ':443:' . publicDnsAddress($host)],
         CURLOPT_HTTPHEADER => ['Accept: application/json', 'Cache-Control: no-cache'], CURLOPT_USERAGENT => BEAGLETRACK_AGENT,

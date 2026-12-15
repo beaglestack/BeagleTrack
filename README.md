@@ -1,4 +1,4 @@
-# BeagleTrack v1.0.5
+# BeagleTrack
 
 ![BeagleTrack cover](assets/brand/cover.png)
 
@@ -7,6 +7,8 @@
 BeagleTrack is a private, self-hosted dashboard for BitTorrent tracker accounts. It brings together tracker-reported upload, download, ratio and account statistics, including unread-message indicators when a tracker provides them. It keeps historical samples in SQLite. The dashboard can also show transfer speeds and torrent activity from a separately configured SeedBox.
 
 ## Quick Start
+
+The commands below install the current public Stable, **v1.0.5**. This branch prepares **1.5.0**. Follow the [candidate report](BEAGLETRACK_1.5_RELEASE_REPORT.md) for verification and publication status.
 
 [v1.0.5 release](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5) · [Native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip) · [Docker image on GHCR](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack)
 
@@ -40,6 +42,8 @@ See [CONFIGURATION.md](CONFIGURATION.md) for server settings, SeedBox requiremen
 - Docker and standalone PHP distributions from the same source, with a shared first-run wizard.
 
 ### Integrations
+
+In 1.5.0, use **Import Recipe JSON** in Add Tracker to load a BCL v4 export. Review the origin, fill the declared credentials and use **Test connection**. **Refresh catalog** checks the live catalog and reports skipped definitions while keeping a last-known-valid cache. The existing v1 and v2 adapters remain available. [Recipe schema](RECIPE_V4_SPECIFICATION.md) · [BCL guide](BCL_INTEGRATION_GUIDE.md)
 
 The tracker picker lists presets from the official BeagleStack catalog and any presets installed locally by the administrator. Custom tracker setup supports manual entry and documented HTTPS JSON endpoints. The connector engine supports declarative tracker recipes and legacy UNIT3D, MyAnonaMouse and catalog API adapters. Available trackers depend on the live catalog. Provider approval and API support govern what each connector can read.
 

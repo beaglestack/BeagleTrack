@@ -67,7 +67,7 @@ function jsonInput(): array
         throw new AppError('Dimensione della richiesta eccessiva.', 413);
     }
     try {
-        $input = json_decode($body, true, 32, JSON_THROW_ON_ERROR);
+        $input = json_decode($body, true, RECIPE_V4_DEPTH+3, JSON_THROW_ON_ERROR);
     } catch (JsonException) {
         throw new AppError('Documento JSON non valido.', 400);
     }
@@ -127,6 +127,16 @@ try {
             case ['GET', 'tracker-presets']:
                 platformConnectorCatalog($db, true);
                 jsonResponse(catalogOptions($db));
+            case ['POST', 'tracker-catalog-refresh']:
+                platformConnectorCatalog($db,true,diagnostics:$diagnostics,interval:15);
+                jsonResponse(['presets'=>catalogOptions($db),'status'=>$diagnostics,'local_errors'=>trackerPresets($db)[1]]);
+            case ['POST', 'decode-tracker-preset']:
+                [$name,$entry]=decodeTrackerPreset(jsonInput());
+                [$presetId,$type,$acronym,$url,$legacy]=$entry;
+                $config=$entry[5] ?? $legacy;
+                if (isset($entry[5])) $type='recipe';
+                jsonResponse(['id'=>$presetId,'name'=>$name,'connector'=>$type,'acronym'=>$acronym,
+                    'url'=>$url,'config'=>(object)$config,'managed'=>false]);
             case ['GET', 'tracker-icon']:
                 [$mime, $body] = trackerIcon($db, $_GET['name'] ?? null);
                 header('Content-Type: ' . $mime);
@@ -175,7 +185,8 @@ try {
                 }
                 jsonResponse(['ok' => true]);
             case ['POST', 'sync']:
-                jsonResponse(localizeTrackerResponse(synchronize($db, requestId())));
+                $input=isset($_SERVER['CONTENT_TYPE']) && $_SERVER['CONTENT_TYPE']!=='' ? jsonInput() : [];
+                jsonResponse(localizeTrackerResponse(synchronize($db,requestId(),input:$input)));
             case ['POST', 'sync-due']:
                 jsonResponse(localizeTrackerResponse(synchronize($db, requestId(), onlyDue: true)));
             case ['POST', 'tracker-availability']:

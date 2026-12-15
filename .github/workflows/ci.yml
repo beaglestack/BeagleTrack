@@ -42,7 +42,7 @@ jobs:
           for distribution in php source; do
             python3 scripts/package-php.py --distribution "$distribution"
           done
-          python3 scripts/check_public_distribution.py --zip dist/beagletrack-v1.0.5.zip dist/beagletrack-v1.0.5-source.zip
+          python3 scripts/check_public_distribution.py --zip dist/beagletrack-v1.5.0.zip dist/beagletrack-v1.5.0-source.zip
           (cd dist && sha256sum -c ./*.zip.sha256)
       - name: Validate image build and run distribution smoke tests
         run: |
@@ -53,10 +53,30 @@ jobs:
           python3 scripts/check_public_distribution.py --image /tmp/beagletrack-image.tar
           docker run --rm --entrypoint sh -v "$PWD:/source:ro" -w /source beagletrack:ci \
             -c 'find app bin platform public tests -name "*.php" -print0 | xargs -0 -n1 php -l'
-          python3 tests/distributions.py --image beagletrack:ci --zip dist/beagletrack-v1.0.5.zip --rc01-image ghcr.io/beaglestack/beagletrack:rc01
+          docker run --rm --entrypoint php -v "$PWD:/source:ro" -w /source beagletrack:ci tests/recipe-v4.php
+          python3 tests/distributions.py --image beagletrack:ci --zip dist/beagletrack-v1.5.0.zip --rc01-image ghcr.io/beaglestack/beagletrack:v1.0.5
       - name: Scan the Docker image for fixable high and critical vulnerabilities
         run: |
           curl -fsSL --retry 3 https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz -o /tmp/trivy.tgz
           echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/trivy.tgz' | sha256sum -c
           tar -xzf /tmp/trivy.tgz -C /tmp trivy
           /tmp/trivy image --image-src docker --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 beagletrack:ci
+      - name: Test the native Debian installer in a disposable systemd container
+        run: |
+          mkdir /tmp/native-release
+          unzip -q dist/beagletrack-v1.5.0.zip -d /tmp/native-release
+          docker build --tag beagletrack-native-fixture:ci -f - . <<'DOCKER'
+          FROM debian:trixie-slim
+          RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv iproute2 curl util-linux && rm -rf /var/lib/apt/lists/*
+          CMD ["/sbin/init"]
+          DOCKER
+          trap 'docker rm -f beagletrack-native-fixture >/dev/null 2>&1 || true' EXIT
+          docker run -d --name beagletrack-native-fixture --privileged --cgroupns=host \
+            --tmpfs /run --tmpfs /run/lock -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+            -v /tmp/native-release:/packages:ro -v "$PWD/tests:/tests:ro" beagletrack-native-fixture:ci
+          for attempt in $(seq 1 30); do
+            docker exec beagletrack-native-fixture systemctl is-active --quiet multi-user.target && break
+            sleep 1
+          done
+          docker exec -e BEAGLETRACK_NATIVE_FIXTURE=1 beagletrack-native-fixture \
+            bash /tests/native-installer.sh /packages/beagletrack /tests/http.php

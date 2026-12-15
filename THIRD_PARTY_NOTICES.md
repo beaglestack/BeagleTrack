@@ -1,6 +1,6 @@
 # Third-party notices
 
-Copyright © 2026 BeagleStack contributors for original BeagleTrack material and modifications. BeagleTrack RC01 is licensed under GNU GPL version 3 only. Third-party items retain their applicable notices and terms. [LICENSE](LICENSE)
+Copyright © 2026 BeagleStack contributors for original BeagleTrack material and modifications. BeagleTrack is licensed under GNU GPL version 3 only. Third-party items retain their applicable notices and terms. [LICENSE](LICENSE)
 
 | Component | Origin and license | Included notice |
 |---|---|---|
@@ -20,6 +20,8 @@ BeagleStack adapted tracker interoperability material from the Yata-Dash contrib
 | `CatalogApiConnector.php` | PHP adaptations of request patterns and response mappings for AnimeBytes, Anthelion, BroadcastTheNet, GazelleGames, Hawke-uno, Nebulance, Orpheus, Redacted, RetroFlix and SpeedApp. References include their files under `defs/trackers/`, the shared Gazelle definitions in `defs/types/`, and `internal/fetch/fetch.go`. BeagleTrack uses its own request validation and persistence. |
 | `MamConnector.php`, `Unit3dConnector.php`, `TrackerDetails.php` | Existing PHP connectors extended with selected account fields and mappings. References include `defs/trackers/mam.json`, `defs/types/unit3d.json`, tracker-specific JSON definitions and the upstream fetcher. BeagleTrack retains its own cookie and bearer-token transport and distinguishes counts from boolean flags. |
 | Tracker definitions in historical distributions | 33 definitions translated to BeagleTrack's JSON schema. The historical provenance record maps every ID to its upstream file and names the shared source profiles. Current official definitions are maintained in the separate BeagleStack catalog. [Historical definition provenance](https://github.com/beaglestack/BeagleTrack/blob/rc01/platform/beagletrack/connectors/PROVENANCE.tsv) |
+
+BeagleTrack adapts its native v4 schema helpers, HTTP execution, parser and response filtering from BeagleStack's own BCL 2.0 modules. The corresponding adapted source ships under `app/connectors/v4/`.
 
 BeagleTrack implements the PHP recipe engine, HTTP safeguards, administrator setup, credential storage, data model, dashboard, charts integration, SeedBox adapters, news client and distribution tooling in its own code. The recipe engine executes BeagleTrack JSON definitions. The deployed presets contain API mappings for account metrics. Yata-Dash's scraping rules, selectors, invite datasets, permissions and approvals are outside this distribution.
 

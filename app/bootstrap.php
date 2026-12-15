@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-const BEAGLETRACK_VERSION = 'v1.0.5';
+const BEAGLETRACK_VERSION = 'v1.5.0';
 const BEAGLETRACK_AGENT = 'BeagleTrack/' . BEAGLETRACK_VERSION;
 const DEFAULT_DATA_DIR = '/var/lib/beagletrack';
-const BEAGLETRACK_SCHEMA_VERSION = 9;
+const BEAGLETRACK_SCHEMA_VERSION = 10;
 
 require_once __DIR__ . '/admin-setup.php';
 require_once __DIR__ . '/trackers.php';
@@ -122,6 +122,11 @@ function database(): PDO
                 if ($version === 8) {
                     $db->exec(file_get_contents(__DIR__ . '/migration-009.sql'));
                     $db->exec('PRAGMA user_version=9');
+                    $version = 9;
+                }
+                if ($version === 9) {
+                    $db->exec(file_get_contents(__DIR__ . '/migration-010.sql'));
+                    $db->exec('PRAGMA user_version=10');
                 }
             });
         }

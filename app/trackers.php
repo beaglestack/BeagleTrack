@@ -99,7 +99,7 @@ function publicTracker(array $row): array
 {
     $row['has_secret'] = $row['secret'] !== null;
     $row['account_details'] = json_decode($row['account_details'], false, 16, JSON_THROW_ON_ERROR);
-    $row['connector_config'] = json_decode($row['connector_config'], false, 16, JSON_THROW_ON_ERROR);
+    $row['connector_config'] = json_decode($row['connector_config'], false, RECIPE_V4_DEPTH, JSON_THROW_ON_ERROR);
     unset($row['secret'], $row['next_sync']);
     return $row;
 }
@@ -146,7 +146,7 @@ function savedConnectorSecret(?array $row, string $type, array $config): ?string
     if ($row === null || $row['connector'] !== $type || $row['secret'] === null) {
         return null;
     }
-    $previous = json_decode($row['connector_config'], true, 16, JSON_THROW_ON_ERROR);
+    $previous = json_decode($row['connector_config'], true, RECIPE_V4_DEPTH, JSON_THROW_ON_ERROR);
     if ($type === 'recipe') {
         return sameRecipeBinding($previous, $config) && ($previous['username'] ?? null) === ($config['username'] ?? null)
             ? $row['secret'] : null;
@@ -171,31 +171,40 @@ function saveTracker(PDO $db, array $input, ?int $id): array
         }
         $changed = $old === null || $old['connector'] !== $row['connector'] || $old['connector_config'] !== $row['connector_config'];
         $secret = submittedCredential($input);
-        $recipeConfig = $row['connector'] === 'recipe' ? json_decode($row['connector_config'], true, 16, JSON_THROW_ON_ERROR) : null;
+        $recipeConfig = $row['connector'] === 'recipe' ? json_decode($row['connector_config'], true, RECIPE_V4_DEPTH, JSON_THROW_ON_ERROR) : null;
+        $v4 = $recipeConfig !== null && isRecipeV4($recipeConfig);
         if ($recipeConfig !== null && array_key_exists('username', $recipeConfig) && $recipeConfig['username'] === null) {
             throw new AppError('Inserisci il nome utente del tracker.');
         }
         if ($old !== null && $old['preset_id'] !== null && $row['connector'] === 'recipe' && $changed) {
             validateTrackerPreset($db, ['preset_id'=>$old['preset_id']], $row);
-            $saved = json_decode($old['connector_config'], true, 16, JSON_THROW_ON_ERROR);
-            if (($old['connector'] !== 'recipe' || !sameRecipeBinding($saved, $recipeConfig))
+            $saved = json_decode($old['connector_config'], true, RECIPE_V4_DEPTH, JSON_THROW_ON_ERROR);
+            if (!$v4 && ($old['connector'] !== 'recipe' || !sameRecipeBinding($saved, $recipeConfig))
                 && $recipeConfig['recipe']['auth']['mode'] !== 'none' && $secret === '') {
                 throw new AppError('Inserisci la credenziale per confermare la nuova definizione.');
             }
         }
-        if ($row['connector'] === 'manual' || ($input['clear_credential'] ?? false) === true) {
+        $changedCredentials = $secret !== '' || ($input['clear_credential'] ?? false) === true;
+        if ($v4 && ($input['clear_credential'] ?? false) !== true) {
+            $previous = savedConnectorSecret($old,$row['connector'],$recipeConfig);
+            $savedValues = decodeRecipeV4Credentials(decryptSecret($previous));
+            $nextValues = recipeV4Submitted($recipeConfig['recipe_v4'],$input,$savedValues,false);
+            $changedCredentials = $nextValues !== $savedValues;
+            $row['secret'] = $changedCredentials ? ($nextValues ? encryptSecret(json_encode($nextValues,JSON_THROW_ON_ERROR)) : null) : $previous;
+        } elseif ($row['connector'] === 'manual' || ($input['clear_credential'] ?? false) === true) {
             $row['secret'] = null;
         } elseif ($secret !== '') {
             $row['secret'] = encryptSecret($secret);
         } else {
-            $config = json_decode($row['connector_config'], true, 16, JSON_THROW_ON_ERROR);
+            $config = json_decode($row['connector_config'], true, RECIPE_V4_DEPTH, JSON_THROW_ON_ERROR);
             $row['secret'] = savedConnectorSecret($old, $row['connector'], $config);
         }
-        if ($changed || $secret !== '' || ($input['clear_credential'] ?? false) === true) {
+        if ($changed || $changedCredentials) {
             $row += ['last_sync' => null, 'last_success_at' => null, 'sync_status' => null, 'sync_error' => null,
                 'next_sync' => 0, 'account_details' => '{}'];
         }
         $id = writeTracker($db, $id, $row);
+        if ($changed || $changedCredentials) query($db,'DELETE FROM recipe_sessions WHERE tracker_id=?',[$id]);
         $stats = array_intersect_key($row, array_flip(STAT_FIELDS));
         $hasStats = count(array_filter($stats, static fn($value): bool => $value !== null)) > 0;
         if (($old !== null && $stats !== array_intersect_key($old, $stats)) || ($old === null && $hasStats)) {
@@ -247,6 +256,7 @@ function importData(PDO $db, array $data): int
             if ($old && ($row['connector'] !== $old['connector'] || $row['connector_config'] !== $old['connector_config'])) {
                 $row += ['secret' => null, 'last_sync' => null, 'last_success_at' => null, 'sync_status' => null, 'sync_error' => null,
                     'next_sync' => 0, 'account_details' => '{}'];
+                query($db,'DELETE FROM recipe_sessions WHERE tracker_id=?',[$old['id']]);
             }
             $id = writeTracker($db, $old ? $old['id'] : null, $row);
             $history = $input['history'] ?? [];

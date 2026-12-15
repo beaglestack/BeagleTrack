@@ -99,6 +99,8 @@ if [[ -n ${3:-} ]]; then
         saveSeedbox($db,["origin"=>"http://192.168.150.10:9091","client"=>"transmission",
             "username"=>"upgrade-fixture","api_key"=>"seedbox-fixture"]);
     '
+    printf '%s\n' REMOVE | script -qefc "bash '$release/uninstall.sh'" /dev/null
+    [[ -f $APP_DATA_DIR/beagletrack.sqlite && $(sha256sum "$APP_CONFIG_FILE") == "$original_config" ]]
     bash "$release/install.sh"
     [[ $(sha256sum "$APP_CONFIG_FILE") == "$original_config" ]]
     [[ $(curl --noproxy '*' -fsS "$url/?api=health") == '{"ok":true}' ]]
@@ -111,5 +113,5 @@ if [[ -n ${3:-} ]]; then
             && password_verify("synthetic-upgrade-password",$admin["password_hash"])
             && decryptSecret($db->query("SELECT secret FROM seedbox")->fetchColumn())==="seedbox-fixture" ? 0 : 1);
     '
-    printf '%s\n' 'Native v1.0.5 in-place upgrade retained the administrator, config and encrypted credential.'
+    printf '%s\n' 'Native v1.0.5 upgrade retained the administrator, config and encrypted credential.'
 fi

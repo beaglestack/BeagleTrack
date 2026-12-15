@@ -8,7 +8,7 @@ Keep the same Compose project directory, project name, volume and settings. For 
 
 ## Native PHP
 
-On Debian 13, extract the candidate native ZIP and run its `install.sh`. Retain the existing private configuration and database. RC01 script installations may require running the [uninstaller](../INSTALL.md#uninstall) in preserve-data mode before upgrading. For a manually configured web server, extract the package into a separate directory and point the document root or alias at the new `public/` directory. Preserve `APP_DATA_DIR`.
+On Debian 13, extract the new native ZIP. For an RC01 or v1.0.5 script installation, run the new package's [uninstaller](../INSTALL.md#uninstall) in preserve-data mode before running its `install.sh`. Supply the same listener settings and retain the existing private configuration and database. Re-enable the refresh timer if you use it. For a manually configured web server, extract the package into a separate directory and point the document root or alias at the new `public/` directory. Preserve `APP_DATA_DIR`.
 
 The application migrates SQLite automatically on startup. Migration 010 creates an encrypted session cache. Verify health, login and access to saved trackers, then run a native Recipe test and a legacy synchronization against approved fixtures.
 

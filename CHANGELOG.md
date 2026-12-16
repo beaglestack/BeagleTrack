@@ -1,14 +1,15 @@
 # Changelog
 
-## v1.5.1
+## v1.5.1 Stable
 
 - Save persistent alternative 2FA tokens encrypted and reuse them during synchronization. Keep TOTP and ambiguous legacy OTP declarations temporary.
 - Count trackers with no account status as active by default. Keep site reachability as a separate dashboard indicator.
-
 - Execute BCL Recipe v4 directly, including multistep form authentication, hidden values, verified encrypted sessions, multiple response formats and ordered normalization.
 - Build the credential form from the imported Recipe and support an interactive temporary 2FA value. Return phase and field diagnostics for failed tests.
 - Isolate invalid remote catalog entries, keep the last valid cache, support manual refresh and negotiate the catalog format by client version.
+- Import BCL 2.1 Recipe JSON directly and generate the connection fields from its schema.
 - Keep v1 and v2 connectors and migrate SQLite without replacing existing tracker or account records.
+- Provide native PHP and multi-architecture Docker distributions, with native CI on Linux amd64 and arm64.
 - Include PHP DOM and mbstring in the Debian installer and container. Extend the package guard to reject official v4 tracker definitions.
 
 ## v1.0.5

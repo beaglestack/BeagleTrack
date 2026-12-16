@@ -2,12 +2,12 @@
 
 The source requires PHP **8.3 or newer** with a currently supported security patch level, libcurl **7.85 or newer**, cURL, PDO SQLite, SQLite3, Sodium, sessions, JSON, Filter, and Argon2id password hashing. The Debian distribution uses Apache, PHP 8.4 and SQLite. Node.js and Composer are unnecessary on the destination server. HTML recipes additionally require PHP 8.4 with DOM, XML recipes require DOM, and Unicode case transforms require mbstring.
 
-To install the current public Stable, download the [native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip) and its [SHA-256 checksum](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip.sha256). To download and verify them on Linux, run these commands from a directory outside the web document root.
+To install the current public Stable, download the [native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.5.1/beagletrack-v1.5.1.zip) and its [SHA-256 checksum](https://github.com/beaglestack/BeagleTrack/releases/download/v1.5.1/beagletrack-v1.5.1.zip.sha256). To download and verify them on Linux, run these commands from a directory outside the web document root.
 
 ```sh
-curl -fLO https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip
-curl -fLO https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip.sha256
-sha256sum -c beagletrack-v1.0.5.zip.sha256 && unzip beagletrack-v1.0.5.zip
+curl -fLO https://github.com/beaglestack/BeagleTrack/releases/download/v1.5.1/beagletrack-v1.5.1.zip
+curl -fLO https://github.com/beaglestack/BeagleTrack/releases/download/v1.5.1/beagletrack-v1.5.1.zip.sha256
+sha256sum -c beagletrack-v1.5.1.zip.sha256 && unzip beagletrack-v1.5.1.zip
 ```
 
 1. Use the extracted `beagletrack/` directory as your application directory.

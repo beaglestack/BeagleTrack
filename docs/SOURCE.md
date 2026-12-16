@@ -1,10 +1,10 @@
 # Corresponding source
 
-The BeagleTrack v1.0.5 release assets include `beagletrack-v1.0.5-source.zip`. It identifies the exact Git commit in `SOURCE-COMMIT.txt` and includes editable PHP, JavaScript, CSS, SQL and JSON, installation and packaging scripts, and Docker build and runtime configuration. The release page provides the archive and SHA-256 checksum. [v1.0.5 release](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5) · [GNU GPL version 3](../LICENSE)
+The BeagleTrack v1.5.1 release assets include `beagletrack-v1.5.1-source.zip`. It identifies the exact Git commit in `SOURCE-COMMIT.txt` and includes editable PHP, JavaScript, CSS, SQL and JSON, installation and packaging scripts, and Docker build and runtime configuration. The release page provides the archive and SHA-256 checksum. [v1.5.1 release](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.5.1) · [GNU GPL version 3](../LICENSE)
 
 The native package includes editable runtime files. The public packager builds the native and corresponding source ZIPs from a reviewed release ref.
 
-Build the v1.5.1 candidate source archive from its exact commit with `python3 scripts/package-php.py --distribution source`. The published v1.0.5 index describes that historical image. Verify both final v1.5.1 architectures against this tree's runtime source index before distributing their images.
+Rebuild the v1.5.1 source archive from the release checkout with `python3 scripts/package-php.py --distribution source`. The runtime package inventory is checked against the source index on both architectures.
 
 ## Catalog separation
 

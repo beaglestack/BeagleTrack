@@ -2,7 +2,7 @@
 
 ## Candidate and release status
 
-The candidate builds on the operator-tested `b321014` revision of `feature/stable-1.5`. Git identifies the exact reviewed candidate, and `SOURCE-COMMIT.txt` identifies the commit in each package. The final main revision, stable tag, public release and registry digests are pending approval through the release gates. The public baseline is [v1.0.5](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5).
+The candidate builds on the operator-tested `b321014` revision of `feature/stable-1.5`. Git identifies the exact reviewed candidate, and `SOURCE-COMMIT.txt` identifies the commit in each package. The tag and package manifest identify the exact release revision. [BeagleTrack 1.5.1 Stable](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.5.1)
 
 ## Verification
 
@@ -13,10 +13,10 @@ The candidate builds on the operator-tested `b321014` revision of `feature/stabl
 
 ## Catalog gate
 
-The official endpoint currently returns legacy manifest version 1 for both the default request and the `schema=4` request. The v4 client accepts this legacy format and retains its last-known-good cache during a failed or partial refresh. The updated publisher is a private maintenance deliverable. A synthetic mixed-catalog test can verify current and legacy clients without publishing any real definition. Official endpoint negotiation remains a release gate. New production definitions require separate explicit approval.
+The public endpoint returns manifest version 1 by default and version 2 for `schema=4`. Both contain the same four existing definitions. The modern response reports `complete: true` and `rejected: 0`. Tests of mixed legacy and v4 catalogs use synthetic definitions. Distribution of new production definitions requires separate explicit approval.
 
 ## Artifacts and upgrade
 
-The native PHP ZIP and source ZIP are built with their SHA-256 files. Candidate build files and local verification do not constitute a release. The amd64 and arm64 release images will use the `v1.5.1` tag. The same verified image index will be eligible for `stable` and `latest` after publication and external checks.
+The [release downloads](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.5.1) provide the native PHP ZIP, the corresponding source ZIP, SHA-256 files and the Docker runtime source index. The [GHCR image](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack) provides the versioned multi-architecture index for Linux amd64 and arm64.
 
 Before replacing the deployed candidate, retain the previous image and back up SQLite, the encryption key and private settings. Keep the existing Compose project, named volume, listener and settings. The 1.5.0 candidate and 1.5.1 use schema 10. Follow the [upgrade and rollback guide](docs/UPGRADE.md), [Docker guide](docs/INSTALL-DOCKER.md) or [native guide](docs/INSTALL-PHP.md) as appropriate.

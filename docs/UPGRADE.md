@@ -4,12 +4,13 @@ Back up SQLite, the encryption key and private configuration before replacing th
 
 ## Docker
 
-Keep the same Compose project directory, project name, volume and settings. Record the current image ID or repository digest and preserve a private SQLite backup. This also applies when upgrading a locally built 1.5.0 candidate. For a test rollout, build the candidate image as described in the [Docker guide](INSTALL-DOCKER.md) and set `BEAGLETRACK_IMAGE` to that image. When v1.5.1 is published, use its versioned Compose file or adapt the image reference in your existing file, and replace any explicit image override. Review `docker compose config`, then run:
+Run the update from the existing Compose project directory with its original project name, configuration and persistent volume. Record the current image ID or digest for rollback. To switch from a local 1.5.0 candidate, set `BEAGLETRACK_IMAGE=ghcr.io/beaglestack/beagletrack:v1.5.1` in the existing `.env` and clear any conflicting shell override. If your Compose file hardcodes a different image, change only that service's `image:`. Confirm Compose resolves the expected image before replacing the container.
 
 ```sh
-docker compose pull
-docker compose up -d --wait
-docker compose ps
+test "$(docker compose config --images beagletrack)" = 'ghcr.io/beaglestack/beagletrack:v1.5.1' &&
+  docker compose pull beagletrack &&
+  docker compose up -d --no-deps --no-build --wait beagletrack &&
+  docker compose ps beagletrack
 ```
 
 Verify health, administrator login, existing trackers, tracker history and the SeedBox configuration. The 1.5.0 candidate already uses schema 10 and 1.5.1 uses the same schema.

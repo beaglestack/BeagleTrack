@@ -62,6 +62,20 @@ def synthetic_fixture(name, value):
     )
 
 
+def catalog_publisher(contents):
+    standalone_signature = (
+        b"decodeTrackerPreset(", b"Catalog unavailable", b"$manifest", b"$presets",
+    )
+    return (
+        contents.startswith((b"<?php", b"header("))
+        and all(marker in contents for marker in standalone_signature)
+    ) or (
+        contents.startswith(b"<?php")
+        and b"presets" in contents and b"Catalog unavailable" in contents
+        and (b"Invalid catalog" in contents or b"BEAGLETRACK_CATALOG_RUNTIME" in contents)
+    )
+
+
 def check_entries(entries):
     rejected = 0
     for name, read in entries:
@@ -76,9 +90,7 @@ def check_entries(entries):
                 continue
             if connector_data(document) and not synthetic_fixture(name, document):
                 rejected += 1
-        elif contents.startswith(b"<?php") and b"presets" in contents and b"Catalog unavailable" in contents and (
-            b"Invalid catalog" in contents or b"BEAGLETRACK_CATALOG_RUNTIME" in contents
-        ):
+        elif catalog_publisher(contents):
             rejected += 1
     if rejected:
         raise ValueError(f"Catalog-only files in public distribution ({rejected}).")
@@ -105,8 +117,8 @@ def check_tar(data):
 
 
 def check_zip(path):
-    if path.name.casefold().endswith("-connectors.zip"):
-        raise ValueError("A standalone connector ZIP is forbidden on the public release channel.")
+    if path.name.casefold().endswith(("-connectors.zip", "-catalog-standalone-private.zip")):
+        raise ValueError("A standalone connector ZIP or private catalog ZIP is forbidden on the public release channel.")
     with zipfile.ZipFile(path) as archive:
         def prefix(name):
             with archive.open(name) as entry:

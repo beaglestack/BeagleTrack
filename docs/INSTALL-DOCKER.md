@@ -1,6 +1,6 @@
 # Install with Docker
 
-The [public image](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack) uses `ghcr.io/beaglestack/beagletrack:v1.0.5` for Linux amd64 and arm64. Use the [Quick Start](../README.md#quick-start) to obtain the versioned Compose file.
+The [public image](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack) uses `ghcr.io/beaglestack/beagletrack:v1.5.1` for Linux amd64 and arm64. The `stable` and `latest` aliases point to the verified Stable image. Use the versioned tag to pin this release. Use the [Quick Start](../README.md#quick-start) to obtain the versioned Compose file.
 
 ## Direct access on a private network
 
@@ -36,7 +36,7 @@ The named volume contains SQLite, the encryption key, preferences, custom files 
 
 ## Build locally
 
-From the candidate checkout or its matching source archive, in the directory containing the Dockerfile and Compose file, run the following.
+From the release checkout or its matching source archive, in the directory containing the Dockerfile and Compose file, run the following.
 
 ```sh
 docker build -t beagletrack:v1.5.1 .

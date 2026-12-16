@@ -47,6 +47,14 @@ class PublicDistributionTest(unittest.TestCase):
                 check_zip(path)
             with self.assertRaisesRegex(ValueError, "standalone connector ZIP"):
                 check_zip(Path(work) / "beagletrack-connectors.zip")
+            with self.assertRaisesRegex(ValueError, "private catalog ZIP"):
+                check_zip(Path(work) / "beagletrack-catalog-standalone-private.zip")
+
+    def test_standalone_publisher_and_build_template_are_blocked(self):
+        stub = b"header('Content-Type: application/json'); /* decodeTrackerPreset( Catalog unavailable $manifest $presets */"
+        for contents in (stub, b"<?php " + stub):
+            with self.assertRaisesRegex(ValueError, "Catalog-only files"):
+                check_entries([("public/renamed.data", lambda: contents)])
 
     def test_v4_nested_definitions_and_new_publisher_are_blocked(self):
         recipe = {"version": 4, "identity": {"origin": "https://tracker.example.net"}, "authentication": {},

@@ -8,9 +8,9 @@ BeagleTrack is a private, self-hosted dashboard for BitTorrent tracker accounts.
 
 ## Quick Start
 
-This tree targets **BeagleTrack 1.5.1**. The installation commands below use the public **v1.0.5** baseline while the 1.5.1 release gate is open. Follow the [1.5.1 release report](BEAGLETRACK_1.5.1_RELEASE_REPORT.md) for candidate artifacts and verification.
+**BeagleTrack 1.5.1 Stable** is available for Docker on Linux amd64 and arm64 and as a native PHP package. Both Docker architectures were tested on native runners. [Release report](BEAGLETRACK_1.5.1_RELEASE_REPORT.md)
 
-[v1.0.5 release](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5) · [Native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip) · [Docker image on GHCR](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack)
+[v1.5.1 release](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.5.1) · [Native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.5.1/beagletrack-v1.5.1.zip) · [Docker image on GHCR](https://github.com/beaglestack/BeagleTrack/pkgs/container/beagletrack)
 
 ### Docker
 
@@ -19,7 +19,7 @@ On a Linux host with Docker Engine, Docker Compose v2 and `curl`, run the follow
 ```sh
 mkdir -p beagletrack
 cd beagletrack
-curl -fL https://raw.githubusercontent.com/beaglestack/BeagleTrack/v1.0.5/compose.yaml -o compose.yaml
+curl -fL https://raw.githubusercontent.com/beaglestack/BeagleTrack/v1.5.1/compose.yaml -o compose.yaml
 docker compose pull
 docker compose up -d --wait
 ```
@@ -28,7 +28,7 @@ Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) on the Docker host, or con
 
 ### Standalone PHP
 
-Download the [native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip) and verify it against the [SHA-256 checksum](https://github.com/beaglestack/BeagleTrack/releases/download/v1.0.5/beagletrack-v1.0.5.zip.sha256). The package requires PHP 8.3 or later with the [required extensions](docs/INSTALL-PHP.md), a web server exposing only `public/` and a private writable data directory. The Debian distribution uses Apache and PHP 8.4. [Native PHP guide](docs/INSTALL-PHP.md) · [Debian 13 installer](INSTALL.md)
+Download the [native PHP ZIP](https://github.com/beaglestack/BeagleTrack/releases/download/v1.5.1/beagletrack-v1.5.1.zip) and verify it against the [SHA-256 checksum](https://github.com/beaglestack/BeagleTrack/releases/download/v1.5.1/beagletrack-v1.5.1.zip.sha256). The package requires PHP 8.3 or later with the [required extensions](docs/INSTALL-PHP.md), a web server exposing only `public/` and a private writable data directory. The Debian distribution uses Apache and PHP 8.4. [Native PHP guide](docs/INSTALL-PHP.md) · [Debian 13 installer](INSTALL.md)
 
 See [CONFIGURATION.md](CONFIGURATION.md) for server settings, SeedBox requirements and custom files, and [SECURITY.md](SECURITY.md) for deployment boundaries and private reporting.
 
@@ -85,4 +85,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for testin
 
 BeagleTrack is licensed under GNU GPL version 3 only (`GPL-3.0-only`). BeagleTrack is provided without warranty. You may redistribute and modify it under the GPL. Third-party components retain the terms recorded in their notices. [License](LICENSE) · [Attribution and provenance](THIRD_PARTY_NOTICES.md)
 
-The v1.0.5 release provides the source archive for the native package and Docker image, including their build recipes. [Source and distribution](docs/SOURCE.md) · [v1.0.5 release downloads](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5)
+The v1.5.1 release provides the source archive for the native package and Docker image, including their build recipes. [Source and distribution](docs/SOURCE.md) · [v1.5.1 release downloads](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.5.1)

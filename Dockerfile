@@ -2,6 +2,7 @@ FROM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e7436
 
 # Snapshot sources retain Debian signature checks and make OS patches reproducible.
 ARG DEBIAN_SNAPSHOT=20261211T180000Z
+ARG DEBIAN_SHADOW_SNAPSHOT=20261216T120000Z
 RUN set -eu; \
     printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/%s/ trixie main\ndeb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/%s/ trixie-security main\n' \
         "$DEBIAN_SNAPSHOT" "$DEBIAN_SNAPSHOT" > /etc/apt/sources.list; \
@@ -10,6 +11,12 @@ RUN set -eu; \
     DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends; \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         apache2 ca-certificates libapache2-mod-php8.4 php8.4-curl php8.4-sqlite3 php8.4-xml php8.4-mbstring; \
+    printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/%s/ trixie-security main\n' \
+        "$DEBIAN_SHADOW_SNAPSHOT" > /etc/apt/sources.list.d/shadow-security.list; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        login.defs=1:4.17.5-0+deb13u1 passwd=1:4.17.5-0+deb13u1; \
+    rm /etc/apt/sources.list.d/shadow-security.list; \
     a2dismod -f mpm_event; \
     a2enmod mpm_prefork php8.4; \
     sed -i 's|^ErrorLog .*|ErrorLog /proc/self/fd/2|' /etc/apache2/apache2.conf; \

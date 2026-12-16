@@ -10,6 +10,7 @@
 - Import BCL 2.1 Recipe JSON directly and generate the connection fields from its schema.
 - Keep v1 and v2 connectors and migrate SQLite without replacing existing tracker or account records.
 - Provide native PHP and multi-architecture Docker distributions, with native CI on Linux amd64 and arm64.
+- Update the Docker runtime's Debian `shadow` packages to the version that fixes CVE-2026-150246.
 - Include PHP DOM and mbstring in the Debian installer and container. Extend the package guard to reject official v4 tracker definitions.
 
 ## v1.0.5

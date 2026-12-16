@@ -1,6 +1,6 @@
 # BeagleTrack 1.5.0 release report
 
-This report covers the 1.5.0 candidate on [feature/stable-1.5](https://github.com/beaglestack/BeagleTrack/tree/feature/stable-1.5). The current public Stable remains [v1.0.5](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5).
+This historical report covers the 1.5.0 candidate on [feature/stable-1.5](https://github.com/beaglestack/BeagleTrack/tree/feature/stable-1.5). Its public baseline at the time was [v1.0.5](https://github.com/beaglestack/BeagleTrack/releases/tag/v1.0.5).
 
 ## Changes
 
@@ -23,6 +23,6 @@ This report covers the 1.5.0 candidate on [feature/stable-1.5](https://github.co
 
 ## Publication gates
 
-This initial candidate was succeeded by the 1.5.1 preparation. See the [current release report](BEAGLETRACK_1.5.1_RELEASE_REPORT.md) for publication gates and verification.
+See the [1.5.1 Stable release report](BEAGLETRACK_1.5.1_RELEASE_REPORT.md) for final publication and verification.
 
 The original tracker export and publisher stay outside the Git branch and distributable artifacts. See the [schema](RECIPE_V4_SPECIFICATION.md), [BCL guide](BCL_INTEGRATION_GUIDE.md), [handoff](https://github.com/beaglestack/BeagleTrack/blob/feature/stable-1.5/CODEX_HANDOFF.md) and [upgrade and rollback](docs/UPGRADE.md).

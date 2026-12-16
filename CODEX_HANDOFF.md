@@ -10,4 +10,6 @@ Run `php tests/run.php`, `php tests/recipe-v4.php`, `node tests/localization.js`
 
 The application owns the connector engine, importer and catalog client. The private maintenance package owns the catalog publisher. Official definitions, icons and publisher code stay outside public Git, archives and images. New tracker definitions require a separate manual approval. The operator confirmed the modern manifest was complete with zero rejections, and both public manifest representations retained the four existing entries. Use synthetic fixtures for all catalog tests.
 
-After the gates pass, integrate the candidate without rewriting history, create `v1.5.1` from the exact approved main revision, produce and check the draft assets, build the multi-architecture versioned image, and publish the Stable GitHub release. Promote `stable` and `latest` only after external artifact verification. Preserve historical tags and releases.
+The Stable release is tagged at `1a962d17fb838a8c8b175c5305f20db6852fa361`. Verified download, CI and registry references are recorded in the [release report](BEAGLETRACK_1.5.1_RELEASE_REPORT.md). For an existing Docker deployment, apply the [documented upgrade](docs/UPGRADE.md#docker) within its existing Compose project and preserve the data volume and settings.
+
+For later releases, verify both catalog representations and all public artifacts before promoting Docker aliases. Keep historical tags and artifacts tied to their original source.

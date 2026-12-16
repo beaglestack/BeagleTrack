@@ -14,7 +14,7 @@ BeagleTrack is a private, self-hosted dashboard for BitTorrent tracker accounts.
 
 ### Docker
 
-On a Linux host with Docker Engine, Docker Compose v2 and `curl`, run the following from the directory where you want to keep the installation. The public image supports `linux/amd64` and `linux/arm64`. The arm64 runtime was tested under QEMU emulation.
+On a Linux host with Docker Engine, Docker Compose v2 and `curl`, run the following from the directory where you want to keep the installation.
 
 ```sh
 mkdir -p beagletrack
